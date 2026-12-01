@@ -22,14 +22,19 @@ const teal = {
   pale: `#E2F4F1`,
 }
 
+const type = {
+  body: `16px`,
+  heading: `24px`,
+}
+
 function ButtonGroup({ dispatch, index, state }) {
   return (
     <div
       sx={{
         display: `flex`,
         flexShrink: 0,
-        ml: [0, spacing[8]],
-        mt: [spacing[8], 0],
+        ml: 0,
+        mt: spacing[8],
       }}
     >
       <Button
@@ -70,19 +75,20 @@ function Button({ children, isSelected, onClick }) {
         marginLeft: spacing[8],
         display: `inline-flex`,
         alignItems: `center`,
-        justifyContent: `space-between`,
-        gap: spacing[4],
+        justifyContent: `flex-start`,
+        gap: spacing[8],
         minHeight: `44px`,
-        px: spacing[8],
+        pl: spacing[12],
+        pr: spacing[8],
         py: spacing[4],
         borderRadius: spacing[4],
         background: colors.background,
         cursor: `pointer`,
         outline: `none`,
         font: `inherit`,
-        fontSize: `90%`,
+        fontSize: type.body,
         lineHeight: 1,
-        width: `88px`,
+        width: `80px`,
         color: colors.color(),
         border: `2px solid ${colors.color(isSelected ? 1 : 0.5)}`,
         "&:hover": {
@@ -114,16 +120,15 @@ function Button({ children, isSelected, onClick }) {
 function YesNoQuestion({ question, dispatch, index, state }) {
   const showNote = question.warnIfNo && state === `no`
   return (
-    <div sx={{ px: spacing[4], py: spacing[8] }}>
+    <div sx={{ py: spacing[8] }}>
       <div
         sx={{
           display: `flex`,
-          flexDirection: [`column`, `row`],
-          justifyContent: `space-between`,
-          alignItems: [`flex-start`, `center`],
+          flexDirection: `column`,
+          alignItems: `flex-start`,
         }}
       >
-        <div sx={{ mr: [0, spacing[12]] }}>
+        <div sx={{ fontSize: type.body }}>
           <label>{question.question}</label>
         </div>
         <ButtonGroup dispatch={dispatch} index={index} state={state} />
@@ -136,6 +141,7 @@ function YesNoQuestion({ question, dispatch, index, state }) {
             maxWidth: `62ch`,
             fontStyle: `italic`,
             lineHeight: 1.4,
+            fontSize: type.body,
           }}
         >
           <strong>Note:</strong> {question.warnIfNo}
@@ -159,7 +165,7 @@ function ProgressIndicator({ answerCount, totalQuestions }) {
           justifyContent: `space-between`,
           mb: spacing[4],
           color: `rgba(57,40,128,0.88)`,
-          fontSize: 0,
+          fontSize: type.body,
         }}
       >
         <span>Questions answered</span>
@@ -204,7 +210,7 @@ const questions = [
   },
   { question: "Will saying no be against my values and make me feel guilty?" },
   {
-    question: "Am i required by law or moral code to do it?",
+    question: "Am I required by law or moral code to do it?",
   },
   {
     question: "Is the other person responsible for telling me what to do?",
@@ -260,16 +266,18 @@ export default function Game() {
   const noCount = state.filter((i) => i === `no`).length
   return (
     <Layout>
-      <div sx={{ maxWidth: `1280px`, mx: `auto` }}>
+      <div sx={{ maxWidth: `1280px`, mx: `auto`, fontSize: type.body }}>
         <div sx={{ mb: spacing[32] }}>
-          <Themed.h5 sx={{ mb: spacing[16] }}>What is the request?</Themed.h5>
+          <Themed.h5 sx={{ mb: spacing[16], fontSize: type.heading }}>
+            What is the request?
+          </Themed.h5>
           <Input
             sx={{
               background: `#F5F5F5`,
               px: spacing[12],
               py: spacing[8],
               minHeight: `48px`,
-              fontSize: `21px`,
+              fontSize: type.body,
               maxWidth: `600px`,
               width: `100%`,
               borderRadius: `2px`,
@@ -281,7 +289,7 @@ export default function Game() {
               },
             }}
           />
-          <label sx={{ fontSize: `12px`, ml: spacing[12] }}>
+          <label sx={{ fontSize: type.body, ml: spacing[12] }}>
             A description of the request.
           </label>
         </div>
@@ -294,19 +302,14 @@ export default function Game() {
           }}
         >
           <div sx={{ flex: 1, minWidth: 0, width: `100%` }}>
-            <Themed.h5 sx={{ mb: spacing[16] }}>
+            <Themed.h5 sx={{ mb: spacing[16], fontSize: type.heading }}>
               Mark "yes" or "no" for each question.
             </Themed.h5>
             <ProgressIndicator
               answerCount={answerCount}
               totalQuestions={questions.length}
             />
-            <div
-              sx={{
-                border: `1px solid ${lightgray}`,
-                p: [spacing[8], spacing[16]],
-              }}
-            >
+            <div>
               {questions.map((question, i) => (
                 <YesNoQuestion
                   key={`question-${i}`}
@@ -329,6 +332,7 @@ export default function Game() {
                   px: spacing[8],
                   color: teal.primary,
                   fontWeight: `bold`,
+                  fontSize: type.body,
                   textDecoration: `none`,
                   borderBottom: `${spacing[2]} solid currentColor`,
                 }}
@@ -347,7 +351,11 @@ export default function Game() {
           >
             <Themed.h5
               id="advice-heading"
-              sx={{ mb: spacing[16], scrollMarginTop: spacing[48] }}
+              sx={{
+                mb: spacing[16],
+                scrollMarginTop: spacing[48],
+                fontSize: type.heading,
+              }}
             >
               Read the advice here and consider following it.
             </Themed.h5>
@@ -365,7 +373,7 @@ export default function Game() {
                     borderLeft: isSelected
                       ? `3px solid ${teal.primary}`
                       : `inherit`,
-                    fontSize: isSelected ? `21px` : `inherit`,
+                    fontSize: type.body,
                     fontWeight: isSelected ? `bold` : `inherit`,
                     background: isSelected ? teal.pale : `none`,
                     color: isSelected ? teal.primary : `inherit`,
