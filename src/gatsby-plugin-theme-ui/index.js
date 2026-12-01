@@ -1,6 +1,6 @@
-import "@fontsource/karla/latin.css"
+import "@fontsource/karla/400.css"
 import "@fontsource/karla/latin-300-italic.css"
-import "@fontsource/karla/latin-700.css"
+import "@fontsource/karla/700.css"
 import { tailwind } from "@theme-ui/presets"
 let baseStyles = {
   ...tailwind,
@@ -13,7 +13,7 @@ baseStyles = {
   ...baseStyles,
   fonts: {
     ...baseStyles.fonts,
-    body: `karla, system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji"`,
+    body: `"Karla", system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji"`,
   },
 }
 
