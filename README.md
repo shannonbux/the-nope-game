@@ -1,3 +1,21 @@
+# The Nope Game
+
+An interactive word game built with Gatsby, React, Theme UI, and XState.
+
+## Run locally
+
+This project targets Node 16. Node 24 is too new for its original Gatsby 3 toolchain.
+
+```shell
+nvm install
+nvm use
+npm run develop
+```
+
+Open [http://localhost:8000/](http://localhost:8000/) in a browser. The game lives at [http://localhost:8000/game/](http://localhost:8000/game/).
+
+`nvm install` reads the repository's `.nvmrc`, which pins Node 16.20.2. Dependencies are already installed in this working copy. For a fresh clone, first install them with Yarn 1 (`yarn install --frozen-lockfile`).
+
 <!-- AUTO-GENERATED-CONTENT:START (STARTER) -->
 <p align="center">
   <a href="https://www.gatsbyjs.org">
