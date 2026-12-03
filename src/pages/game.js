@@ -57,12 +57,14 @@ function Button({ children, isSelected, onClick }) {
   const yesColors = {
     color: (opacity = 1) => `rgba(57,40,128,${opacity})`,
     background: `#F1EDFF`,
-    backgroundHover: `#D5CBFF`,
+    backgroundSelected: `#E8E2FF`,
+    backgroundPressed: `#E4DEFF`,
   }
   const noColors = {
     color: (opacity = 1) => `rgba(92,24,115,${opacity})`,
     background: `#F9EBFF`,
-    backgroundHover: `#F0C3FF`,
+    backgroundSelected: `#F4E0FB`,
+    backgroundPressed: `#F2DCF9`,
   }
 
   const colors = children === `Yes` ? yesColors : noColors
@@ -82,18 +84,18 @@ function Button({ children, isSelected, onClick }) {
         pr: spacing[8],
         py: spacing[4],
         borderRadius: spacing[4],
-        background: colors.background,
+        background: isSelected ? colors.backgroundSelected : colors.background,
         cursor: `pointer`,
         outline: `none`,
+        WebkitTapHighlightColor: `transparent`,
         font: `inherit`,
         fontSize: type.body,
         lineHeight: 1,
         width: `80px`,
         color: colors.color(),
         border: `2px solid ${colors.color(isSelected ? 1 : 0.5)}`,
-        "&:hover": {
-          background: colors.backgroundHover,
-          border: `2px solid ${colors.color()}`,
+        "&:active": {
+          background: colors.backgroundPressed,
         },
         "&:first-of-type": {
           marginLeft: 0,
