@@ -16,5 +16,5 @@
     "strict": true,
     "target": "ES2022"
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "vitest.oracle.config.ts"]
 }

@@ -7,8 +7,12 @@ import arrowLeft from "../images/nopegame-v2/arrow-left.svg"
 import arrowRight from "../images/nopegame-v2/arrow-right.svg"
 import caretRight from "../images/nopegame-v2/caret-right.svg"
 import chevronDown from "../images/nopegame-v2/chevron-down.svg"
+import {
+  askRecommendationIndex,
+  type AskAnswer,
+} from "../game/ask-recommendation"
 
-type Answer = "yes" | "no" | null
+type Answer = AskAnswer
 type AnswerChoice = Exclude<Answer, null>
 type Mode = "ask" | "answer" | ""
 
@@ -678,15 +682,13 @@ function ResultScreen({
           : answer === `yes`
     return total + (supportsYes ? 1 : 0)
   }, 0)
-  const recommendationIndex = Math.max(
-    0,
-    Math.min(
-      responses.length - 1,
-      mode === `ask`
-        ? affirmativeSignals
-        : responses.length - affirmativeSignals
-    )
-  )
+  const recommendationIndex =
+    mode === `ask`
+      ? askRecommendationIndex(answers)
+      : Math.max(
+          0,
+          Math.min(responses.length - 1, responses.length - affirmativeSignals)
+        )
   const recommendation = responses[recommendationIndex]
   const requestSummary =
     request ||

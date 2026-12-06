@@ -1,4 +1,5 @@
 import js from "@eslint/js"
+import oracles from "@tanstack/eslint-plugin-oracles"
 import prettier from "eslint-config-prettier"
 import reactHooks from "eslint-plugin-react-hooks"
 import reactRefresh from "eslint-plugin-react-refresh"
@@ -35,5 +36,7 @@ export default tseslint.config(
       "react-refresh/only-export-components": "off",
     },
   },
+  oracles.configs.recommended,
+  oracles.configs.production,
   prettier
 )
