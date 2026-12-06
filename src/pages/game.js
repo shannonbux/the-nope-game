@@ -6,7 +6,8 @@ import checkNo from "../images/nopegame-v2/check-no.svg"
 import checkYes from "../images/nopegame-v2/check-yes.svg"
 import arrowLeft from "../images/nopegame-v2/arrow-left.svg"
 import arrowRight from "../images/nopegame-v2/arrow-right.svg"
-import scalePointer from "../images/nopegame-v2/scale-pointer.svg"
+import caretRight from "../images/nopegame-v2/caret-right.svg"
+import chevronDown from "../images/nopegame-v2/chevron-down.svg"
 
 const colors = {
   text: `#333333`,
@@ -19,7 +20,7 @@ const colors = {
   gray: `#DCDCDC`,
 }
 
-const questions = [
+const answerQuestions = [
   {
     prompt: `Is the request clear to me?`,
     note: `If the request is not clear, consider asking for clarification before continuing.`,
@@ -37,11 +38,91 @@ const questions = [
   { prompt: `Is now a good time to say no?` },
 ]
 
+const answerResponses = [
+  `Do it without being asked.`,
+  `Don’t complain; do it cheerfully.`,
+  `Do it, even if you’re not cheerful about it.`,
+  `Do it, but show that you’d rather not.`,
+  `Say you’d rather not, but do it gracefully.`,
+  `Say no firmly, but reconsider.`,
+  `Say no confidently; resist saying yes.`,
+  `Say no firmly; resist saying yes.`,
+  `Don’t do it.`,
+]
+
+const askQuestions = [
+  {
+    prompt: `Do I know what I want and have the facts I need to support my request?`,
+    note: `If you're not sure what you want and/or don't have the facts needed to support your request, consider clarifying what you want and/or gathering information needed to support your request before proceeding with this quiz.`,
+  },
+  {
+    prompt: `Is this person able to give or do what I want?`,
+    note: `If they can't give what is wanted, it probably makes sense to refrain from asking.`,
+  },
+  {
+    prompt: `Is getting my objective more important than my relationship with this person?`,
+  },
+  { prompt: `Will asking help me feel competent and self-respecting?` },
+  {
+    prompt: `Is the person required by law or moral code to do or give me what I want?`,
+  },
+  { prompt: `Am I responsible for telling the person what to do?` },
+  {
+    prompt: `Is what I want appropriate for this relationship? (Is it right to ask for what I want?)`,
+  },
+  { prompt: `Is asking important to a long-term goal?` },
+  { prompt: `Do I give as much as I get with this person?` },
+  { prompt: `Is this a good time to ask? (Is the person in the right mood?)` },
+]
+
+const askResponses = [
+  `Don’t ask; don’t hint.`,
+  `Hint indirectly; take no.`,
+  `Hint openly; take no.`,
+  `Ask tentatively; take no.`,
+  `Ask gracefully, but take no.`,
+  `Ask confidently; take no.`,
+  `Ask confidently; resist no.`,
+  `Ask firmly; resist no.`,
+  `Ask firmly; insist; negotiate, keep trying.`,
+  `Don't take no for an answer.`,
+]
+
+const textInputSx = {
+  background: `#F5F5F5`,
+  border: 0,
+  borderBottom: `1px solid #828282`,
+  borderRadius: `4px 4px 0 0`,
+  boxSizing: `border-box`,
+  color: colors.text,
+  fontFamily: `inherit`,
+  fontSize: `16px`,
+  height: `133px`,
+  outline: 0,
+  p: `12px`,
+  resize: `vertical`,
+  width: `100%`,
+}
+
+const noteTextSx = {
+  color: colors.text,
+  fontFamily: `"Open Sans", sans-serif`,
+  fontSize: `12px`,
+  lineHeight: `16px`,
+  m: 0,
+}
+
 function Icon({ src, alt = `` }) {
   return <img src={src} alt={alt} sx={{ display: `block` }} />
 }
 
-function ActionButton({ children, direction, onClick, disabled = false }) {
+function ActionButton({
+  children,
+  direction,
+  onClick,
+  disabled = false,
+  showIcon = true,
+}) {
   const icon = direction === `back` ? arrowLeft : arrowRight
   return (
     <button
@@ -53,6 +134,7 @@ function ActionButton({ children, direction, onClick, disabled = false }) {
         background: colors.bluePale,
         border: `0.5px solid ${colors.blue}`,
         borderRadius: `2px`,
+        boxSizing: `border-box`,
         color: colors.blue,
         cursor: disabled ? `not-allowed` : `pointer`,
         display: `inline-flex`,
@@ -60,22 +142,25 @@ function ActionButton({ children, direction, onClick, disabled = false }) {
         fontSize: `16px`,
         gap: `8px`,
         height: `44px`,
+        justifyContent: `flex-start`,
         lineHeight: `21.28px`,
         opacity: disabled ? 0.45 : 1,
-        px: `8px`,
+        pl: `12px`,
+        pr: 0,
         py: `2px`,
+        width: `80px`,
         WebkitTapHighlightColor: `transparent`,
         "&:active": disabled ? {} : { background: `rgba(47, 103, 144, 0.18)` },
       }}
     >
-      {direction === `back` && <Icon src={icon} />}
+      {direction === `back` && showIcon && <Icon src={icon} />}
       <span>{children}</span>
-      {direction === `next` && <Icon src={icon} />}
+      {direction === `next` && showIcon && <Icon src={icon} />}
     </button>
   )
 }
 
-function ChoiceButton({ children, value, selected, compact, onClick }) {
+function ChoiceButton({ children, value, selected, onClick }) {
   const isYes = value === `yes`
   const palette = isYes
     ? { color: colors.purple, background: colors.purplePale, icon: checkYes }
@@ -87,9 +172,15 @@ function ChoiceButton({ children, value, selected, compact, onClick }) {
       onClick={onClick}
       sx={{
         alignItems: `center`,
-        background: palette.background,
+        background: selected
+          ? isYes
+            ? `#E8E2FF`
+            : `#F4E0FB`
+          : palette.background,
         border: `0.5px solid ${palette.color}`,
         borderRadius: `2px`,
+        boxSizing: `border-box`,
+        boxShadow: selected ? `inset 0 0 0 1px ${palette.color}` : `none`,
         color: palette.color,
         cursor: `pointer`,
         display: `inline-flex`,
@@ -97,12 +188,18 @@ function ChoiceButton({ children, value, selected, compact, onClick }) {
         fontSize: `16px`,
         gap: `8px`,
         height: `44px`,
-        justifyContent: `center`,
+        justifyContent: `flex-start`,
         lineHeight: `21.28px`,
-        px: `8px`,
+        pl: `12px`,
+        pr: 0,
         py: `2px`,
-        width: compact ? (isYes ? `67px` : `65px`) : `88px`,
+        width: `80px`,
         WebkitTapHighlightColor: `transparent`,
+        "@media (hover: hover) and (pointer: fine)": {
+          "&:hover": {
+            background: isYes ? `#E8E2FF` : `#F4E0FB`,
+          },
+        },
         "&:active": { background: isYes ? `#E8E2FF` : `#F4E0FB` },
       }}
     >
@@ -111,17 +208,16 @@ function ChoiceButton({ children, value, selected, compact, onClick }) {
         sx={{
           alignItems: `center`,
           display: `flex`,
-          justifyContent: `flex-end`,
-          pr: `2px`,
+          justifyContent: `center`,
         }}
       >
-        <Icon src={selected ? palette.icon : checkYes} />
+        {selected && <Icon src={palette.icon} />}
       </span>
     </button>
   )
 }
 
-function Screen({ children, hasScale = false }) {
+function Screen({ children }) {
   return (
     <main
       sx={{
@@ -142,7 +238,6 @@ function Screen({ children, hasScale = false }) {
       }}
     >
       {children}
-      {hasScale && <Scale />}
     </main>
   )
 }
@@ -163,64 +258,66 @@ function Heading({ children }) {
   )
 }
 
-function Progress({ completed }) {
+function Progress({ completed, questions }) {
+  const remaining = questions.length - completed
   return (
     <div
       aria-label={`${completed} of ${questions.length} questions completed`}
-      sx={{ display: `flex`, gap: `2px`, height: `4px`, width: `100%` }}
+      sx={{
+        display: `flex`,
+        gap: completed > 0 && remaining > 0 ? `2px` : 0,
+        height: `4px`,
+        width: `100%`,
+      }}
     >
-      {questions.map((_, index) => (
+      {completed > 0 && (
         <span
-          key={index}
           sx={{
-            background: index < completed ? colors.blue : colors.gray,
-            borderRadius: `4px`,
-            flex: 1,
+            background: colors.blue,
+            borderRadius: remaining > 0 ? `4px 0 0 4px` : `4px`,
+            flex: completed,
           }}
         />
-      ))}
+      )}
+      {remaining > 0 && (
+        <span
+          sx={{
+            background: colors.gray,
+            borderRadius: completed > 0 ? `0 4px 4px 0` : `4px`,
+            flex: remaining,
+          }}
+        />
+      )}
     </div>
   )
 }
 
-function Scale() {
+function TextInput({ ariaLabel, value, onChange, helper }) {
   return (
     <div
-      aria-label="Advice scale from Yes to No"
-      sx={{ bottom: `12px`, left: `16px`, position: `absolute`, right: `16px` }}
+      sx={{
+        display: `flex`,
+        flexDirection: `column`,
+        gap: `4px`,
+        width: `100%`,
+      }}
     >
-      <div
+      <textarea
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        sx={textInputSx}
+      />
+      <span
         sx={{
-          background: `linear-gradient(90deg, #D5CBFF, #F0C3FF)`,
-          borderRadius: `4px`,
-          height: `4px`,
-          position: `relative`,
+          color: colors.text,
+          fontFamily: `"Open Sans", sans-serif`,
+          fontSize: `10px`,
+          lineHeight: `14.5px`,
         }}
       >
-        <span
-          sx={{
-            left: `50%`,
-            position: `absolute`,
-            top: `-8px`,
-            transform: `translateX(-50%) scaleY(-1)`,
-          }}
-        >
-          <Icon src={scalePointer} />
-        </span>
-      </div>
-      <div
-        sx={{
-          display: `flex`,
-          fontSize: `16px`,
-          justifyContent: `space-between`,
-          lineHeight: `21.28px`,
-          mt: `12px`,
-        }}
-      >
-        <span>Yes</span>
-        <span>Maybe</span>
-        <span>No</span>
-      </div>
+        {helper}
+      </span>
     </div>
   )
 }
@@ -258,25 +355,43 @@ function ExploreScreen({ mode, setMode, onNext }) {
             aria-pressed={mode === item.id}
             onClick={() => setMode(item.id)}
             sx={{
-              background: item.background,
+              alignItems: `center`,
+              background:
+                mode === item.id
+                  ? item.id === `ask`
+                    ? `#E8E2FF`
+                    : `#F4E0FB`
+                  : item.background,
               border: `0.5px solid ${item.color}`,
               borderRadius: `2px`,
+              boxShadow:
+                mode === item.id
+                  ? `inset 0 0 0 1px ${item.color}`
+                  : `none`,
               color: item.color,
-              alignItems: `center`,
               cursor: `pointer`,
               display: `inline-flex`,
               fontFamily: `inherit`,
               fontSize: `16px`,
               gap: `8px`,
               height: `44px`,
+              justifyContent: `space-between`,
               lineHeight: `21.28px`,
-              px: `12px`,
+              pl: `12px`,
+              pr: `12px`,
               py: `2px`,
               textAlign: `left`,
               whiteSpace: `nowrap`,
               WebkitTapHighlightColor: `transparent`,
-              width: item.id === `ask` ? `301px` : `362px`,
-              "&:active": { filter: `brightness(0.96)` },
+              width: `100%`,
+              "@media (hover: hover) and (pointer: fine)": {
+                "&:hover": {
+                  background: item.id === `ask` ? `#E8E2FF` : `#F4E0FB`,
+                },
+              },
+              "&:active": {
+                background: item.id === `ask` ? `#E8E2FF` : `#F4E0FB`,
+              },
             }}
           >
             <span>{item.label}</span>
@@ -284,8 +399,7 @@ function ExploreScreen({ mode, setMode, onNext }) {
               sx={{
                 alignItems: `center`,
                 display: `flex`,
-                justifyContent: `flex-end`,
-                pr: `2px`,
+                justifyContent: `center`,
               }}
             >
               <Icon src={checkYes} />
@@ -300,93 +414,85 @@ function ExploreScreen({ mode, setMode, onNext }) {
   )
 }
 
-function RequestScreen({ request, setRequest, onNext }) {
+function RequestScreen({ mode, request, setRequest, onBack, onNext }) {
   return (
     <Screen>
-      <Heading>What is the request?</Heading>
+      <Heading>
+        {mode === `ask` ? `What do you want to ask?` : `What is the request?`}
+      </Heading>
+      <TextInput
+        ariaLabel="Request description"
+        value={request}
+        onChange={setRequest}
+        helper="A description of the request."
+      />
       <div
         sx={{
           display: `flex`,
-          flexDirection: `column`,
-          gap: `4px`,
+          justifyContent: `space-between`,
           width: `100%`,
         }}
       >
-        <textarea
-          aria-label="Request description"
-          value={request}
-          onChange={(event) => setRequest(event.target.value)}
-          sx={{
-            background: `#F5F5F5`,
-            border: 0,
-            borderBottom: `1px solid #828282`,
-            borderRadius: `4px 4px 0 0`,
-            boxSizing: `border-box`,
-            color: colors.text,
-            fontFamily: `inherit`,
-            fontSize: `16px`,
-            height: `133px`,
-            outline: 0,
-            p: `12px`,
-            resize: `none`,
-            width: `100%`,
-          }}
-        />
-        <span
-          sx={{
-            color: colors.text,
-            fontFamily: `"Open Sans", sans-serif`,
-            fontSize: `10px`,
-            lineHeight: `14.5px`,
-          }}
-        >
-          A description of the request.
-        </span>
+        <ActionButton direction="back" onClick={onBack}>
+          Back
+        </ActionButton>
+        <ActionButton direction="next" onClick={onNext}>
+          Next
+        </ActionButton>
       </div>
-      <ActionButton direction="next" onClick={onNext}>
-        Next
-      </ActionButton>
     </Screen>
+  )
+}
+
+function RequestSummary({ request, onEdit }) {
+  const requestSummary =
+    request ||
+    `My coworker wants me to water her plants while she’s out of town.`
+  return (
+    <p sx={{ fontSize: `12px`, lineHeight: `17.4px`, m: 0, width: `100%` }}>
+      <strong>Request: </strong>
+      {requestSummary}
+      {` `}
+      <button
+        type="button"
+        onClick={onEdit}
+        sx={{
+          background: `none`,
+          border: 0,
+          color: `inherit`,
+          cursor: `pointer`,
+          font: `inherit`,
+          p: 0,
+          textDecoration: `underline`,
+        }}
+      >
+        Edit
+      </button>
+    </p>
   )
 }
 
 function QuestionScreen({
   answers,
+  notes,
+  questions,
   index,
   request,
   onAnswer,
+  onNote,
   onBack,
   onNext,
   onEdit,
 }) {
   const question = questions[index]
   const answer = answers[index]
-  const requestSummary =
-    request ||
-    `My coworker wants me to water her plants while she’s out of town.`
   return (
-    <Screen hasScale>
-      <Progress completed={answers.filter(Boolean).length} />
-      <p sx={{ fontSize: `12px`, lineHeight: `17.4px`, m: 0, width: `100%` }}>
-        <strong>Request: </strong>
-        {requestSummary}
-        {` `}
-        <button
-          type="button"
-          onClick={onEdit}
-          sx={{
-            background: `none`,
-            border: 0,
-            color: `inherit`,
-            cursor: `pointer`,
-            font: `inherit`,
-            p: 0,
-            textDecoration: `underline`,
-          }}
-        >
-          Edit
-        </button>
-      </p>
+    <Screen>
+      <Progress
+        completed={answers.filter(Boolean).length}
+        questions={questions}
+      />
+      <RequestSummary request={request} onEdit={onEdit} />
       <section
         sx={{
           display: `flex`,
@@ -402,7 +508,6 @@ function QuestionScreen({
           <ChoiceButton
             value="yes"
             selected={answer === `yes`}
-            compact={Boolean(answer)}
             onClick={() => onAnswer(`yes`)}
           >
             Yes
@@ -410,7 +515,6 @@ function QuestionScreen({
           <ChoiceButton
             value="no"
             selected={answer === `no`}
-            compact={Boolean(answer)}
             onClick={() => onAnswer(`no`)}
           >
             No
@@ -427,44 +531,210 @@ function QuestionScreen({
             }}
           >
             <span sx={{ background: `#38628C`, flex: `0 0 2px` }} />
-            <p
-              sx={{
-                fontFamily: `"Open Sans", sans-serif`,
-                fontSize: `12px`,
-                lineHeight: `16px`,
-                m: 0,
-              }}
-            >
+            <p sx={noteTextSx}>
               <strong>Note: </strong>
               {question.note}
             </p>
           </div>
         )}
       </section>
-      {answer ? (
-        <div
-          sx={{
-            display: `flex`,
-            justifyContent: `space-between`,
-            width: `100%`,
-          }}
-        >
-          <ActionButton
-            direction="back"
-            onClick={onBack}
-            disabled={index === 0}
-          >
-            Back
-          </ActionButton>
-          <ActionButton direction="next" onClick={onNext}>
-            Next
-          </ActionButton>
-        </div>
-      ) : (
+      <TextInput
+        ariaLabel={`Optional note for: ${question.prompt}`}
+        value={notes[index]}
+        onChange={onNote}
+        helper="Add an optional note about why you answered this way."
+      />
+      <div
+        sx={{
+          display: `flex`,
+          justifyContent: `space-between`,
+          width: `100%`,
+        }}
+      >
+        <ActionButton direction="back" onClick={onBack}>
+          Back
+        </ActionButton>
         <ActionButton direction="next" onClick={onNext}>
           Next
         </ActionButton>
+      </div>
+    </Screen>
+  )
+}
+
+function ResultScreen({
+  answers,
+  request,
+  mode,
+  questions,
+  responses,
+  expanded,
+  saved,
+  onBack,
+  onEdit,
+  onToggleResponses,
+  onSave,
+  onRestart,
+}) {
+  const affirmativeSignals = answers.reduce((total, answer, index) => {
+    const supportsYes =
+      mode === `ask`
+        ? answer === `yes`
+        : index === questions.length - 1
+        ? answer === `no`
+        : answer === `yes`
+    return total + (supportsYes ? 1 : 0)
+  }, 0)
+  const recommendationIndex = Math.max(
+    0,
+    Math.min(
+      responses.length - 1,
+      mode === `ask`
+        ? affirmativeSignals
+        : responses.length - affirmativeSignals
+    )
+  )
+  const recommendation = responses[recommendationIndex]
+  const requestSummary =
+    request ||
+    `My coworker wants me to water her plants while she’s out of town.`
+  const advice =
+    mode === `ask`
+      ? `${requestSummary} has ${affirmativeSignals} signal${
+          affirmativeSignals === 1 ? `` : `s`
+        } in favor of asking. ${recommendation}`
+      : recommendationIndex <= 2
+      ? `${requestSummary} appears clear and manageable based on your responses. ${recommendation}`
+      : recommendationIndex >= 6
+      ? `${requestSummary} does not appear to be a good fit for you right now. ${recommendation}`
+      : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
+  return (
+    <Screen>
+      <RequestSummary request={request} onEdit={onEdit} />
+      <Heading>Advice based on your responses:</Heading>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0, width: `100%` }}>
+        {advice}
+      </p>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={onToggleResponses}
+        sx={{
+          alignItems: `center`,
+          background: `none`,
+          border: 0,
+          color: colors.text,
+          cursor: `pointer`,
+          display: `inline-flex`,
+          fontFamily: `"Open Sans", sans-serif`,
+          fontSize: `12px`,
+          gap: `8px`,
+          lineHeight: `21.28px`,
+          p: `7px`,
+          pl: `7px`,
+          WebkitTapHighlightColor: `transparent`,
+        }}
+      >
+        <span
+          sx={{
+            alignItems: `center`,
+            display: `flex`,
+            height: `16px`,
+            justifyContent: `center`,
+            width: `16px`,
+          }}
+        >
+          <Icon src={expanded ? chevronDown : caretRight} />
+        </span>
+        See other possible responses
+      </button>
+      {expanded && (
+        <div
+          sx={{
+            display: `flex`,
+            flexDirection: `column`,
+            gap: `8px`,
+            width: `100%`,
+          }}
+        >
+          {responses.map((response, index) =>
+            index === recommendationIndex ? (
+              <div
+                key={response}
+                sx={{
+                  borderLeft: `2px solid ${colors.blue}`,
+                  boxSizing: `border-box`,
+                  fontSize: `21px`,
+                  fontWeight: 700,
+                  lineHeight: `27.93px`,
+                  pl: `16px`,
+                  py: `8px`,
+                }}
+              >
+                {response}
+              </div>
+            ) : (
+              <p
+                key={response}
+                sx={{
+                  fontSize: `16px`,
+                  lineHeight: `21.28px`,
+                  m: 0,
+                  pl: `7px`,
+                }}
+              >
+                {response}
+              </p>
+            )
+          )}
+        </div>
       )}
+      <div
+        sx={{
+          display: `flex`,
+          justifyContent: `space-between`,
+          mt: `auto`,
+          width: `100%`,
+        }}
+      >
+        <ActionButton direction="back" onClick={onBack}>
+          Back
+        </ActionButton>
+        <ActionButton direction="next" onClick={onRestart} showIcon={false}>
+          Restart
+        </ActionButton>
+        {expanded ? (
+          <button
+            type="button"
+            onClick={onSave}
+            sx={{
+              alignItems: `center`,
+              background: colors.bluePale,
+              border: `0.5px solid ${colors.blue}`,
+              borderRadius: `2px`,
+              color: colors.blue,
+              cursor: `pointer`,
+              display: `inline-flex`,
+              fontFamily: `inherit`,
+              fontSize: `16px`,
+              height: `44px`,
+              justifyContent: `center`,
+              lineHeight: `21.28px`,
+              minWidth: `51px`,
+              px: `8px`,
+              py: `2px`,
+              WebkitTapHighlightColor: `transparent`,
+              "&:active": { background: `rgba(47, 103, 144, 0.18)` },
+            }}
+          >
+            {saved ? `Saved` : `Save`}
+          </button>
+        ) : (
+          <ActionButton direction="next" onClick={onToggleResponses}>
+            Next
+          </ActionButton>
+        )}
+      </div>
     </Screen>
   )
 }
@@ -475,45 +745,109 @@ export default function Game() {
   const [request, setRequest] = React.useState(``)
   const [questionIndex, setQuestionIndex] = React.useState(0)
   const [answers, setAnswers] = React.useState(() =>
-    Array(questions.length).fill(null)
+    Array(askQuestions.length).fill(null)
   )
-
-  const setAnswer = (answer) => {
+  const [notes, setNotes] = React.useState(() =>
+    Array(askQuestions.length).fill(``)
+  )
+  const [expandedResponses, setExpandedResponses] = React.useState(false)
+  const [saved, setSaved] = React.useState(false)
+  const setAnswer = (answer) =>
     setAnswers((current) => {
       const next = [...current]
       next[questionIndex] = next[questionIndex] === answer ? null : answer
       return next
     })
+  const setNote = (note) =>
+    setNotes((current) => {
+      const next = [...current]
+      next[questionIndex] = note
+      return next
+    })
+  const goNext = () => {
+    if (questionIndex === activeQuestions.length - 1) setScreen(`result`)
+    else setQuestionIndex((current) => current + 1)
   }
-
+  const saveGame = () => {
+    if (typeof window !== `undefined`)
+      window.localStorage.setItem(
+        `nope-game-v2`,
+        JSON.stringify({
+          answers,
+          notes,
+          request,
+          savedAt: new Date().toISOString(),
+        })
+      )
+    setSaved(true)
+  }
+  const activeQuestions = mode === `ask` ? askQuestions : answerQuestions
+  const activeResponses = mode === `ask` ? askResponses : answerResponses
+  const activeAnswers = answers.slice(0, activeQuestions.length)
+  const activeNotes = notes.slice(0, activeQuestions.length)
+  const startGame = () => {
+    setQuestionIndex(0)
+    setAnswers(Array(askQuestions.length).fill(null))
+    setNotes(Array(askQuestions.length).fill(``))
+    setExpandedResponses(false)
+    setSaved(false)
+    setScreen(`request`)
+  }
   if (screen === `explore`)
-    return (
-      <ExploreScreen
-        mode={mode}
-        setMode={setMode}
-        onNext={() => setScreen(`request`)}
-      />
-    )
+    return <ExploreScreen mode={mode} setMode={setMode} onNext={startGame} />
   if (screen === `request`)
     return (
       <RequestScreen
+        mode={mode}
         request={request}
         setRequest={setRequest}
+        onBack={() => setScreen(`explore`)}
         onNext={() => setScreen(`question`)}
+      />
+    )
+  if (screen === `result`)
+    return (
+      <ResultScreen
+        answers={activeAnswers}
+        request={request}
+        mode={mode}
+        questions={activeQuestions}
+        responses={activeResponses}
+        expanded={expandedResponses}
+        saved={saved}
+        onBack={() => {
+          setQuestionIndex(activeQuestions.length - 1)
+          setScreen(`question`)
+        }}
+        onEdit={() => setScreen(`request`)}
+        onSave={saveGame}
+        onRestart={() => {
+          setMode(``)
+          setRequest(``)
+          setQuestionIndex(0)
+          setAnswers(Array(askQuestions.length).fill(null))
+          setNotes(Array(askQuestions.length).fill(``))
+          setExpandedResponses(false)
+          setSaved(false)
+          setScreen(`explore`)
+        }}
+        onToggleResponses={() => setExpandedResponses((current) => !current)}
       />
     )
   return (
     <QuestionScreen
-      answers={answers}
+      answers={activeAnswers}
+      notes={activeNotes}
+      questions={activeQuestions}
       index={questionIndex}
       request={request}
       onAnswer={setAnswer}
-      onBack={() => setQuestionIndex((current) => Math.max(0, current - 1))}
-      onNext={() =>
-        setQuestionIndex((current) =>
-          Math.min(questions.length - 1, current + 1)
-        )
-      }
+      onNote={setNote}
+      onBack={() => {
+        if (questionIndex === 0) setScreen(`request`)
+        else setQuestionIndex((current) => current - 1)
+      }}
+      onNext={goNext}
       onEdit={() => setScreen(`request`)}
     />
   )
