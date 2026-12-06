@@ -1,6 +1,5 @@
-/** @jsx jsx */
+/** @jsxImportSource theme-ui */
 import React from "react"
-import { jsx } from "theme-ui"
 
 import checkNo from "../images/nopegame-v2/check-no.svg"
 import checkYes from "../images/nopegame-v2/check-yes.svg"
@@ -8,6 +7,15 @@ import arrowLeft from "../images/nopegame-v2/arrow-left.svg"
 import arrowRight from "../images/nopegame-v2/arrow-right.svg"
 import caretRight from "../images/nopegame-v2/caret-right.svg"
 import chevronDown from "../images/nopegame-v2/chevron-down.svg"
+
+type Answer = "yes" | "no" | null
+type AnswerChoice = Exclude<Answer, null>
+type Mode = "ask" | "answer" | ""
+
+interface Question {
+  prompt: string
+  note?: string
+}
 
 const colors = {
   text: `#333333`,
@@ -102,7 +110,7 @@ const textInputSx = {
   p: `12px`,
   resize: `vertical`,
   width: `100%`,
-}
+} as const
 
 const noteTextSx = {
   color: colors.text,
@@ -110,9 +118,9 @@ const noteTextSx = {
   fontSize: `12px`,
   lineHeight: `16px`,
   m: 0,
-}
+} as const
 
-function Icon({ src, alt = `` }) {
+function Icon({ src, alt = `` }: { src: string; alt?: string }) {
   return <img src={src} alt={alt} sx={{ display: `block` }} />
 }
 
@@ -122,6 +130,12 @@ function ActionButton({
   onClick,
   disabled = false,
   showIcon = true,
+}: {
+  children: React.ReactNode
+  direction: "back" | "next"
+  onClick: () => void
+  disabled?: boolean
+  showIcon?: boolean
 }) {
   const icon = direction === `back` ? arrowLeft : arrowRight
   return (
@@ -160,7 +174,17 @@ function ActionButton({
   )
 }
 
-function ChoiceButton({ children, value, selected, onClick }) {
+function ChoiceButton({
+  children,
+  value,
+  selected,
+  onClick,
+}: {
+  children: React.ReactNode
+  value: AnswerChoice
+  selected: boolean
+  onClick: () => void
+}) {
   const isYes = value === `yes`
   const palette = isYes
     ? { color: colors.purple, background: colors.purplePale, icon: checkYes }
@@ -217,7 +241,7 @@ function ChoiceButton({ children, value, selected, onClick }) {
   )
 }
 
-function Screen({ children }) {
+function Screen({ children }: { children: React.ReactNode }) {
   return (
     <main
       sx={{
@@ -242,7 +266,7 @@ function Screen({ children }) {
   )
 }
 
-function Heading({ children }) {
+function Heading({ children }: { children: React.ReactNode }) {
   return (
     <h1
       sx={{
@@ -258,7 +282,13 @@ function Heading({ children }) {
   )
 }
 
-function Progress({ completed, questions }) {
+function Progress({
+  completed,
+  questions,
+}: {
+  completed: number
+  questions: Question[]
+}) {
   const remaining = questions.length - completed
   return (
     <div
@@ -292,7 +322,17 @@ function Progress({ completed, questions }) {
   )
 }
 
-function TextInput({ ariaLabel, value, onChange, helper }) {
+function TextInput({
+  ariaLabel,
+  value,
+  onChange,
+  helper,
+}: {
+  ariaLabel: string
+  value: string
+  onChange: (value: string) => void
+  helper: string
+}) {
   return (
     <div
       sx={{
@@ -322,8 +362,21 @@ function TextInput({ ariaLabel, value, onChange, helper }) {
   )
 }
 
-function ExploreScreen({ mode, setMode, onNext }) {
-  const modes = [
+function ExploreScreen({
+  mode,
+  setMode,
+  onNext,
+}: {
+  mode: Mode
+  setMode: React.Dispatch<React.SetStateAction<Mode>>
+  onNext: () => void
+}) {
+  const modes: Array<{
+    id: Exclude<Mode, "">
+    label: string
+    color: string
+    background: string
+  }> = [
     {
       id: `ask`,
       label: `How strongly to ask for something`,
@@ -365,9 +418,7 @@ function ExploreScreen({ mode, setMode, onNext }) {
               border: `0.5px solid ${item.color}`,
               borderRadius: `2px`,
               boxShadow:
-                mode === item.id
-                  ? `inset 0 0 0 1px ${item.color}`
-                  : `none`,
+                mode === item.id ? `inset 0 0 0 1px ${item.color}` : `none`,
               color: item.color,
               cursor: `pointer`,
               display: `inline-flex`,
@@ -414,7 +465,19 @@ function ExploreScreen({ mode, setMode, onNext }) {
   )
 }
 
-function RequestScreen({ mode, request, setRequest, onBack, onNext }) {
+function RequestScreen({
+  mode,
+  request,
+  setRequest,
+  onBack,
+  onNext,
+}: {
+  mode: Mode
+  request: string
+  setRequest: React.Dispatch<React.SetStateAction<string>>
+  onBack: () => void
+  onNext: () => void
+}) {
   return (
     <Screen>
       <Heading>
@@ -444,7 +507,13 @@ function RequestScreen({ mode, request, setRequest, onBack, onNext }) {
   )
 }
 
-function RequestSummary({ request, onEdit }) {
+function RequestSummary({
+  request,
+  onEdit,
+}: {
+  request: string
+  onEdit: () => void
+}) {
   const requestSummary =
     request ||
     `My coworker wants me to water her plants while she’s out of town.`
@@ -483,6 +552,17 @@ function QuestionScreen({
   onBack,
   onNext,
   onEdit,
+}: {
+  answers: Answer[]
+  notes: string[]
+  questions: Question[]
+  index: number
+  request: string
+  onAnswer: (answer: AnswerChoice) => void
+  onNote: (note: string) => void
+  onBack: () => void
+  onNext: () => void
+  onEdit: () => void
 }) {
   const question = questions[index]
   const answer = answers[index]
@@ -575,14 +655,27 @@ function ResultScreen({
   onToggleResponses,
   onSave,
   onRestart,
+}: {
+  answers: Answer[]
+  request: string
+  mode: Mode
+  questions: Question[]
+  responses: string[]
+  expanded: boolean
+  saved: boolean
+  onBack: () => void
+  onEdit: () => void
+  onToggleResponses: () => void
+  onSave: () => void
+  onRestart: () => void
 }) {
   const affirmativeSignals = answers.reduce((total, answer, index) => {
     const supportsYes =
       mode === `ask`
         ? answer === `yes`
         : index === questions.length - 1
-        ? answer === `no`
-        : answer === `yes`
+          ? answer === `no`
+          : answer === `yes`
     return total + (supportsYes ? 1 : 0)
   }, 0)
   const recommendationIndex = Math.max(
@@ -604,10 +697,10 @@ function ResultScreen({
           affirmativeSignals === 1 ? `` : `s`
         } in favor of asking. ${recommendation}`
       : recommendationIndex <= 2
-      ? `${requestSummary} appears clear and manageable based on your responses. ${recommendation}`
-      : recommendationIndex >= 6
-      ? `${requestSummary} does not appear to be a good fit for you right now. ${recommendation}`
-      : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
+        ? `${requestSummary} appears clear and manageable based on your responses. ${recommendation}`
+        : recommendationIndex >= 6
+          ? `${requestSummary} does not appear to be a good fit for you right now. ${recommendation}`
+          : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} />
@@ -740,25 +833,27 @@ function ResultScreen({
 }
 
 export default function Game() {
-  const [screen, setScreen] = React.useState(`explore`)
-  const [mode, setMode] = React.useState(``)
-  const [request, setRequest] = React.useState(``)
+  const [screen, setScreen] = React.useState<
+    "explore" | "request" | "question" | "result"
+  >(`explore`)
+  const [mode, setMode] = React.useState<Mode>(``)
+  const [request, setRequest] = React.useState<string>(``)
   const [questionIndex, setQuestionIndex] = React.useState(0)
-  const [answers, setAnswers] = React.useState(() =>
-    Array(askQuestions.length).fill(null)
+  const [answers, setAnswers] = React.useState<Answer[]>(() =>
+    Array<Answer>(askQuestions.length).fill(null)
   )
-  const [notes, setNotes] = React.useState(() =>
-    Array(askQuestions.length).fill(``)
+  const [notes, setNotes] = React.useState<string[]>(() =>
+    Array<string>(askQuestions.length).fill(``)
   )
   const [expandedResponses, setExpandedResponses] = React.useState(false)
   const [saved, setSaved] = React.useState(false)
-  const setAnswer = (answer) =>
+  const setAnswer = (answer: AnswerChoice) =>
     setAnswers((current) => {
       const next = [...current]
       next[questionIndex] = next[questionIndex] === answer ? null : answer
       return next
     })
-  const setNote = (note) =>
+  const setNote = (note: string) =>
     setNotes((current) => {
       const next = [...current]
       next[questionIndex] = note
@@ -787,8 +882,8 @@ export default function Game() {
   const activeNotes = notes.slice(0, activeQuestions.length)
   const startGame = () => {
     setQuestionIndex(0)
-    setAnswers(Array(askQuestions.length).fill(null))
-    setNotes(Array(askQuestions.length).fill(``))
+    setAnswers(Array<Answer>(askQuestions.length).fill(null))
+    setNotes(Array<string>(askQuestions.length).fill(``))
     setExpandedResponses(false)
     setSaved(false)
     setScreen(`request`)
@@ -825,8 +920,8 @@ export default function Game() {
           setMode(``)
           setRequest(``)
           setQuestionIndex(0)
-          setAnswers(Array(askQuestions.length).fill(null))
-          setNotes(Array(askQuestions.length).fill(``))
+          setAnswers(Array<Answer>(askQuestions.length).fill(null))
+          setNotes(Array<string>(askQuestions.length).fill(``))
           setExpandedResponses(false)
           setSaved(false)
           setScreen(`explore`)
