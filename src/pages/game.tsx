@@ -166,7 +166,7 @@ function ActionButton({
         pl: `12px`,
         pr: 0,
         py: `2px`,
-        width: `80px`,
+        width: `88px`,
         WebkitTapHighlightColor: `transparent`,
         "&:active": disabled ? {} : { background: `rgba(47, 103, 144, 0.18)` },
       }}
@@ -308,7 +308,7 @@ function Progress({
         <span
           sx={{
             background: colors.blue,
-            borderRadius: remaining > 0 ? `4px 0 0 4px` : `4px`,
+            borderRadius: `4px`,
             flex: completed,
           }}
         />
@@ -317,7 +317,7 @@ function Progress({
         <span
           sx={{
             background: colors.gray,
-            borderRadius: completed > 0 ? `0 4px 4px 0` : `4px`,
+            borderRadius: `4px`,
             flex: remaining,
           }}
         />
@@ -383,26 +383,32 @@ function ExploreScreen({
   }> = [
     {
       id: `ask`,
-      label: `How strongly to ask for something`,
+      label: `ask for something`,
       color: colors.purple,
       background: colors.purplePale,
     },
     {
       id: `answer`,
-      label: `How strongly to say yes or no to something`,
+      label: `say yes or no to something`,
       color: colors.magenta,
       background: colors.magentaPale,
     },
   ]
   return (
     <Screen>
-      <Heading>What do you want to explore?</Heading>
+      <Heading>Welcome to the Nope Game!</Heading>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        This game helps you decide how strongly to ask for something or say yes
+        or no to something.
+      </p>
+      <Heading>Decide how strongly to:</Heading>
       <div
         sx={{
           alignItems: `flex-start`,
           display: `flex`,
           flexDirection: `column`,
           gap: `12px`,
+          width: `100%`,
         }}
       >
         {modes.map((item) => (
@@ -457,14 +463,16 @@ function ExploreScreen({
                 justifyContent: `center`,
               }}
             >
-              <Icon src={checkYes} />
+              {mode === item.id && <Icon src={checkYes} />}
             </span>
           </button>
         ))}
       </div>
-      <ActionButton direction="next" onClick={onNext}>
-        Next
-      </ActionButton>
+      <div sx={{ display: `flex`, justifyContent: `flex-end`, width: `100%` }}>
+        <ActionButton direction="next" onClick={onNext} disabled={mode === ``}>
+          Next
+        </ActionButton>
+      </div>
     </Screen>
   )
 }
@@ -638,7 +646,11 @@ function QuestionScreen({
         <ActionButton direction="back" onClick={onBack}>
           Back
         </ActionButton>
-        <ActionButton direction="next" onClick={onNext}>
+        <ActionButton
+          direction="next"
+          onClick={onNext}
+          disabled={answer === null}
+        >
           Next
         </ActionButton>
       </div>

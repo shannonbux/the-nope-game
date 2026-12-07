@@ -1,1 +1,6 @@
-npx --yes pnpm@10.34.9 typecheck && npx --yes pnpm@10.34.9 lint && npx --yes pnpm@10.34.9 format:check
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh"
+  nvm use --silent
+fi
+
+pnpm typecheck && pnpm lint && pnpm format:check
