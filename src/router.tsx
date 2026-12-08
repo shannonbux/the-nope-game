@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router"
 
 import Game from "./pages/game"
+import SimilarSituations from "./pages/similar-situations"
 
 function Home() {
   return (
@@ -62,7 +63,16 @@ const gameRoute = createRoute({
   path: `/game`,
   component: Game,
 })
+const similarSituationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: `/similar-situations`,
+  component: SimilarSituations,
+})
 
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, gameRoute]),
+  routeTree: rootRoute.addChildren([
+    homeRoute,
+    gameRoute,
+    similarSituationsRoute,
+  ]),
 })

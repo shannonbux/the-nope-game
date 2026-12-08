@@ -1,5 +1,6 @@
 /** @jsxImportSource theme-ui */
 import React from "react"
+import { Link } from "@tanstack/react-router"
 
 import checkNo from "../images/nopegame-v2/check-no.svg"
 import checkYes from "../images/nopegame-v2/check-yes.svg"
@@ -15,6 +16,7 @@ import {
 type Answer = AskAnswer
 type AnswerChoice = Exclude<Answer, null>
 type Mode = "ask" | "answer" | ""
+type ScreenName = "explore" | "request" | "question" | "result"
 
 interface Question {
   prompt: string
@@ -47,6 +49,7 @@ const answerQuestions = [
   { prompt: `Is the other person responsible for telling me what to do?` },
   { prompt: `Is the request appropriate to my relationship with this person?` },
   { prompt: `Do I owe this person a favor because they do a lot for me?` },
+  { prompt: `In the long term, will I regret saying no?` },
   { prompt: `Is now a good time to say no?` },
 ]
 
@@ -123,6 +126,47 @@ const noteTextSx = {
   lineHeight: `16px`,
   m: 0,
 } as const
+
+const returnStateStorageKey = `nope-game-v2-return-state`
+
+type ReturnState = {
+  answers: Answer[]
+  expandedResponses: boolean
+  mode: Mode
+  notes: string[]
+  questionIndex: number
+  request: string
+  saved: boolean
+  screen: ScreenName
+}
+
+function readReturnState(): ReturnState | null {
+  if (typeof window === `undefined`) return null
+
+  try {
+    const storedState = window.sessionStorage.getItem(returnStateStorageKey)
+    if (!storedState) return null
+    window.sessionStorage.removeItem(returnStateStorageKey)
+    return JSON.parse(storedState) as ReturnState
+  } catch {
+    window.sessionStorage.removeItem(returnStateStorageKey)
+    return null
+  }
+}
+
+function answerRecommendationIndex({
+  affirmativeSignals,
+  questionCount,
+  responseCount,
+}: {
+  affirmativeSignals: number
+  questionCount: number
+  responseCount: number
+}) {
+  return Math.ceil(
+    ((questionCount - affirmativeSignals) * (responseCount - 1)) / questionCount
+  )
+}
 
 function Icon({ src, alt = `` }: { src: string; alt?: string }) {
   return <img src={src} alt={alt} sx={{ display: `block` }} />
@@ -522,33 +566,47 @@ function RequestScreen({
 function RequestSummary({
   request,
   onEdit,
+  showHeading = false,
 }: {
   request: string
   onEdit: () => void
+  showHeading?: boolean
 }) {
   const requestSummary =
     request ||
     `My coworker wants me to water her plants while she’s out of town.`
+  const editButton = (
+    <button
+      type="button"
+      onClick={onEdit}
+      sx={{
+        background: `none`,
+        border: 0,
+        color: `inherit`,
+        cursor: `pointer`,
+        font: `inherit`,
+        p: 0,
+        textDecoration: `underline`,
+      }}
+    >
+      Edit
+    </button>
+  )
+
+  if (showHeading)
+    return (
+      <section sx={{ display: `flex`, flexDirection: `column`, gap: `8px` }}>
+        <Heading>Request</Heading>
+        <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+          {requestSummary} {editButton}
+        </p>
+      </section>
+    )
+
   return (
     <p sx={{ fontSize: `12px`, lineHeight: `17.4px`, m: 0, width: `100%` }}>
       <strong>Request: </strong>
-      {requestSummary}
-      {` `}
-      <button
-        type="button"
-        onClick={onEdit}
-        sx={{
-          background: `none`,
-          border: 0,
-          color: `inherit`,
-          cursor: `pointer`,
-          font: `inherit`,
-          p: 0,
-          textDecoration: `underline`,
-        }}
-      >
-        Edit
-      </button>
+      {requestSummary} {editButton}
     </p>
   )
 }
@@ -578,6 +636,10 @@ function QuestionScreen({
 }) {
   const question = questions[index]
   const answer = answers[index]
+  const [detailsVisible, setDetailsVisible] = React.useState(false)
+
+  React.useEffect(() => setDetailsVisible(false), [index])
+
   return (
     <Screen>
       <Progress
@@ -630,12 +692,33 @@ function QuestionScreen({
           </div>
         )}
       </section>
-      <TextInput
-        ariaLabel={`Optional note for: ${question.prompt}`}
-        value={notes[index]}
-        onChange={onNote}
-        helper="Add an optional note about why you answered this way."
-      />
+      {detailsVisible ? (
+        <TextInput
+          ariaLabel={`Optional note for: ${question.prompt}`}
+          value={notes[index]}
+          onChange={onNote}
+          helper="Add an optional note about why you answered this way."
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setDetailsVisible(true)}
+          sx={{
+            background: `none`,
+            border: 0,
+            color: colors.blue,
+            cursor: `pointer`,
+            fontFamily: `inherit`,
+            fontSize: `16px`,
+            lineHeight: `21.28px`,
+            p: 0,
+            textDecoration: `underline`,
+            WebkitTapHighlightColor: `transparent`,
+          }}
+        >
+          Add more details
+        </button>
+      )}
       <div
         sx={{
           display: `flex`,
@@ -671,6 +754,7 @@ function ResultScreen({
   onToggleResponses,
   onSave,
   onRestart,
+  onViewSimilarSituations,
 }: {
   answers: Answer[]
   request: string
@@ -684,6 +768,7 @@ function ResultScreen({
   onToggleResponses: () => void
   onSave: () => void
   onRestart: () => void
+  onViewSimilarSituations: () => void
 }) {
   const affirmativeSignals = answers.reduce((total, answer, index) => {
     const supportsYes =
@@ -697,10 +782,11 @@ function ResultScreen({
   const recommendationIndex =
     mode === `ask`
       ? askRecommendationIndex(answers)
-      : Math.max(
-          0,
-          Math.min(responses.length - 1, responses.length - affirmativeSignals)
-        )
+      : answerRecommendationIndex({
+          affirmativeSignals,
+          questionCount: questions.length,
+          responseCount: responses.length,
+        })
   const recommendation = responses[recommendationIndex]
   const requestSummary =
     request ||
@@ -717,7 +803,7 @@ function ResultScreen({
           : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
   return (
     <Screen>
-      <RequestSummary request={request} onEdit={onEdit} />
+      <RequestSummary request={request} onEdit={onEdit} showHeading />
       <Heading>Advice based on your responses:</Heading>
       <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0, width: `100%` }}>
         {advice}
@@ -796,6 +882,18 @@ function ResultScreen({
           )}
         </div>
       )}
+      <Link
+        to="/similar-situations"
+        onClick={onViewSimilarSituations}
+        sx={{
+          color: colors.blue,
+          fontSize: `16px`,
+          lineHeight: `21.28px`,
+          mt: `-8px`,
+        }}
+      >
+        See similar situations
+      </Link>
       <div
         sx={{
           display: `flex`,
@@ -847,20 +945,27 @@ function ResultScreen({
 }
 
 export default function Game() {
-  const [screen, setScreen] = React.useState<
-    "explore" | "request" | "question" | "result"
-  >(`explore`)
-  const [mode, setMode] = React.useState<Mode>(``)
-  const [request, setRequest] = React.useState<string>(``)
-  const [questionIndex, setQuestionIndex] = React.useState(0)
-  const [answers, setAnswers] = React.useState<Answer[]>(() =>
-    Array<Answer>(askQuestions.length).fill(null)
+  const [returnState] = React.useState(readReturnState)
+  const [screen, setScreen] = React.useState<ScreenName>(
+    returnState?.screen ?? `explore`
   )
-  const [notes, setNotes] = React.useState<string[]>(() =>
-    Array<string>(askQuestions.length).fill(``)
+  const [mode, setMode] = React.useState<Mode>(returnState?.mode ?? ``)
+  const [request, setRequest] = React.useState<string>(
+    returnState?.request ?? ``
   )
-  const [expandedResponses, setExpandedResponses] = React.useState(false)
-  const [saved, setSaved] = React.useState(false)
+  const [questionIndex, setQuestionIndex] = React.useState(
+    returnState?.questionIndex ?? 0
+  )
+  const [answers, setAnswers] = React.useState<Answer[]>(
+    () => returnState?.answers ?? Array<Answer>(askQuestions.length).fill(null)
+  )
+  const [notes, setNotes] = React.useState<string[]>(
+    () => returnState?.notes ?? Array<string>(askQuestions.length).fill(``)
+  )
+  const [expandedResponses, setExpandedResponses] = React.useState(
+    returnState?.expandedResponses ?? false
+  )
+  const [saved, setSaved] = React.useState(returnState?.saved ?? false)
   const setAnswer = (answer: AnswerChoice) =>
     setAnswers((current) => {
       const next = [...current]
@@ -941,6 +1046,22 @@ export default function Game() {
           setScreen(`explore`)
         }}
         onToggleResponses={() => setExpandedResponses((current) => !current)}
+        onViewSimilarSituations={() => {
+          if (typeof window !== `undefined`)
+            window.sessionStorage.setItem(
+              returnStateStorageKey,
+              JSON.stringify({
+                answers,
+                expandedResponses,
+                mode,
+                notes,
+                questionIndex,
+                request,
+                saved,
+                screen,
+              } satisfies ReturnState)
+            )
+        }}
       />
     )
   return (
