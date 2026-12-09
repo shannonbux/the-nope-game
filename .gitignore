@@ -53,6 +53,9 @@ typings/
 
 # dotenv environment variable files
 .env*
+!.env.example
+.mastra/
+.netlify/
 
 # Build output
 .cache/
@@ -68,3 +71,4 @@ yarn-error.log
 .pnp.js
 # Yarn Integrity file
 .yarn-integrity
+

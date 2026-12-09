@@ -6,6 +6,11 @@
   NODE_VERSION = "26.13.1"
 
 [[redirects]]
+  from = "/api/personalized-recommendation"
+  to = "/.netlify/functions/personalized-recommendation"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

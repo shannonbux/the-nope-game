@@ -6,8 +6,6 @@ import checkNo from "../images/nopegame-v2/check-no.svg"
 import checkYes from "../images/nopegame-v2/check-yes.svg"
 import arrowLeft from "../images/nopegame-v2/arrow-left.svg"
 import arrowRight from "../images/nopegame-v2/arrow-right.svg"
-import caretRight from "../images/nopegame-v2/caret-right.svg"
-import chevronDown from "../images/nopegame-v2/chevron-down.svg"
 import {
   askRecommendationIndex,
   type AskAnswer,
@@ -131,7 +129,6 @@ const returnStateStorageKey = `nope-game-v2-return-state`
 
 type ReturnState = {
   answers: Answer[]
-  expandedResponses: boolean
   mode: Mode
   notes: string[]
   questionIndex: number
@@ -139,6 +136,11 @@ type ReturnState = {
   saved: boolean
   screen: ScreenName
 }
+
+type RecommendationState =
+  | { status: `loading`; text: `` }
+  | { status: `ready`; text: string }
+  | { status: `error`; text: `` }
 
 function readReturnState(): ReturnState | null {
   if (typeof window === `undefined`) return null
@@ -152,6 +154,188 @@ function readReturnState(): ReturnState | null {
     window.sessionStorage.removeItem(returnStateStorageKey)
     return null
   }
+}
+
+function buildPersonalizedRecommendationPrompt({
+  answers,
+  mode,
+  notes,
+  questions,
+  recommendation,
+  request,
+}: {
+  answers: Answer[]
+  mode: Mode
+  notes: string[]
+  questions: Question[]
+  recommendation: string
+  request: string
+}) {
+  const modeLabel =
+    mode === `ask`
+      ? `How strongly to ask for something`
+      : `How strongly to say yes or no to something`
+  const requestLabel =
+    mode === `ask` ? `What I want to ask` : `What I want to respond to`
+  const answerDetails = questions
+    .map((question, index) => {
+      const answer = answers[index] === `yes` ? `Yes` : `No`
+      const note = notes[index]?.trim()
+      return `${index + 1}. ${question.prompt} ${answer}.${
+        note ? ` ${note}` : ``
+      }`
+    })
+    .join(`\n`)
+
+  return `Quiz context
+
+Mode: ${modeLabel}
+${requestLabel}: ${request}
+Quiz recommendation: ${recommendation}
+
+My answers and notes:
+${answerDetails}
+
+Please create my personalized recommendation.`
+}
+
+function RecommendationContent({ recommendation }: { recommendation: string }) {
+  const sectionTitles = new Set([
+    `What this points to`,
+    `Words you could use`,
+    `For your journal`,
+  ])
+  const blocks = recommendation.split(/\n\s*\n/).filter(Boolean)
+
+  return (
+    <div sx={{ display: `flex`, flexDirection: `column`, gap: `16px` }}>
+      {blocks.map((block, index) => {
+        const lines = block.split(`\n`)
+        const title = lines[0]
+          .replace(/^#{1,6}\s+/, ``)
+          .replace(/^\*\*(.+)\*\*:?$/, `$1`)
+          .trim()
+        const isSectionTitle = sectionTitles.has(title)
+        const content = isSectionTitle
+          ? lines.slice(1).join(`\n`).trim()
+          : block
+
+        return (
+          <div key={`${title}-${index}`}>
+            {isSectionTitle && (
+              <h3
+                sx={{
+                  color: colors.text,
+                  fontSize: `16px`,
+                  fontWeight: 700,
+                  lineHeight: `21.28px`,
+                  m: 0,
+                  mb: `4px`,
+                }}
+              >
+                {title}
+              </h3>
+            )}
+            {content && (
+              <p
+                sx={{
+                  fontSize: `16px`,
+                  lineHeight: `21.28px`,
+                  m: 0,
+                  whiteSpace: `pre-line`,
+                }}
+              >
+                {content}
+              </p>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function PersonalizedRecommendation({ prompt }: { prompt: string }) {
+  const [state, setState] = React.useState<RecommendationState>({
+    status: `loading`,
+    text: ``,
+  })
+
+  const requestRecommendation = React.useCallback(async () => {
+    setState({ status: `loading`, text: `` })
+
+    try {
+      const response = await fetch(`/api/personalized-recommendation`, {
+        body: JSON.stringify({ prompt }),
+        headers: { "Content-Type": `application/json` },
+        method: `POST`,
+      })
+      const data = (await response.json()) as {
+        recommendation?: unknown
+      }
+
+      if (!response.ok || typeof data.recommendation !== `string`)
+        throw new Error(`Personalized recommendation request failed.`)
+
+      setState({ status: `ready`, text: data.recommendation })
+    } catch {
+      setState({ status: `error`, text: `` })
+    }
+  }, [prompt])
+
+  React.useEffect(() => {
+    void requestRecommendation()
+  }, [requestRecommendation])
+
+  return (
+    <section
+      aria-live="polite"
+      sx={{
+        borderTop: `1px solid ${colors.gray}`,
+        display: `flex`,
+        flexDirection: `column`,
+        gap: `12px`,
+        pt: `16px`,
+        width: `100%`,
+      }}
+    >
+      <Heading>Your personalized recommendation</Heading>
+      {state.status === `loading` && (
+        <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+          Creating your personalized recommendation…
+        </p>
+      )}
+      {state.status === `ready` && (
+        <RecommendationContent recommendation={state.text} />
+      )}
+      {state.status === `error` && (
+        <>
+          <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+            We couldn’t create your personalized recommendation right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => void requestRecommendation()}
+            sx={{
+              alignSelf: `flex-start`,
+              background: `none`,
+              border: 0,
+              color: colors.blue,
+              cursor: `pointer`,
+              fontFamily: `inherit`,
+              fontSize: `16px`,
+              lineHeight: `21.28px`,
+              p: 0,
+              textDecoration: `underline`,
+              WebkitTapHighlightColor: `transparent`,
+            }}
+          >
+            Try again
+          </button>
+        </>
+      )}
+    </section>
+  )
 }
 
 function answerRecommendationIndex({
@@ -743,29 +927,27 @@ function QuestionScreen({
 
 function ResultScreen({
   answers,
+  notes,
   request,
   mode,
   questions,
   responses,
-  expanded,
   saved,
   onBack,
   onEdit,
-  onToggleResponses,
   onSave,
   onRestart,
   onViewSimilarSituations,
 }: {
   answers: Answer[]
+  notes: string[]
   request: string
   mode: Mode
   questions: Question[]
   responses: string[]
-  expanded: boolean
   saved: boolean
   onBack: () => void
   onEdit: () => void
-  onToggleResponses: () => void
   onSave: () => void
   onRestart: () => void
   onViewSimilarSituations: () => void
@@ -801,6 +983,14 @@ function ResultScreen({
         : recommendationIndex >= 6
           ? `${requestSummary} does not appear to be a good fit for you right now. ${recommendation}`
           : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
+  const personalizedPrompt = buildPersonalizedRecommendationPrompt({
+    answers,
+    mode,
+    notes,
+    questions,
+    recommendation,
+    request: requestSummary,
+  })
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
@@ -808,80 +998,46 @@ function ResultScreen({
       <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0, width: `100%` }}>
         {advice}
       </p>
-      <button
-        type="button"
-        aria-expanded={expanded}
-        onClick={onToggleResponses}
+      <PersonalizedRecommendation prompt={personalizedPrompt} />
+      <div
         sx={{
-          alignItems: `center`,
-          background: `none`,
-          border: 0,
-          color: colors.text,
-          cursor: `pointer`,
-          display: `inline-flex`,
-          fontFamily: `"Open Sans", sans-serif`,
-          fontSize: `12px`,
+          display: `flex`,
+          flexDirection: `column`,
           gap: `8px`,
-          lineHeight: `21.28px`,
-          p: `7px`,
-          pl: `7px`,
-          WebkitTapHighlightColor: `transparent`,
+          width: `100%`,
         }}
       >
-        <span
-          sx={{
-            alignItems: `center`,
-            display: `flex`,
-            height: `16px`,
-            justifyContent: `center`,
-            width: `16px`,
-          }}
-        >
-          <Icon src={expanded ? chevronDown : caretRight} />
-        </span>
-        See other possible responses
-      </button>
-      {expanded && (
-        <div
-          sx={{
-            display: `flex`,
-            flexDirection: `column`,
-            gap: `8px`,
-            width: `100%`,
-          }}
-        >
-          {responses.map((response, index) =>
-            index === recommendationIndex ? (
-              <div
-                key={response}
-                sx={{
-                  borderLeft: `2px solid ${colors.blue}`,
-                  boxSizing: `border-box`,
-                  fontSize: `21px`,
-                  fontWeight: 700,
-                  lineHeight: `27.93px`,
-                  pl: `16px`,
-                  py: `8px`,
-                }}
-              >
-                {response}
-              </div>
-            ) : (
-              <p
-                key={response}
-                sx={{
-                  fontSize: `16px`,
-                  lineHeight: `21.28px`,
-                  m: 0,
-                  pl: `7px`,
-                }}
-              >
-                {response}
-              </p>
-            )
-          )}
-        </div>
-      )}
+        {responses.map((response, index) =>
+          index === recommendationIndex ? (
+            <div
+              key={response}
+              sx={{
+                borderLeft: `2px solid ${colors.blue}`,
+                boxSizing: `border-box`,
+                fontSize: `21px`,
+                fontWeight: 700,
+                lineHeight: `27.93px`,
+                pl: `16px`,
+                py: `8px`,
+              }}
+            >
+              {response}
+            </div>
+          ) : (
+            <p
+              key={response}
+              sx={{
+                fontSize: `16px`,
+                lineHeight: `21.28px`,
+                m: 0,
+                pl: `7px`,
+              }}
+            >
+              {response}
+            </p>
+          )
+        )}
+      </div>
       <Link
         to="/similar-situations"
         onClick={onViewSimilarSituations}
@@ -908,37 +1064,31 @@ function ResultScreen({
         <ActionButton direction="next" onClick={onRestart} showIcon={false}>
           Restart
         </ActionButton>
-        {expanded ? (
-          <button
-            type="button"
-            onClick={onSave}
-            sx={{
-              alignItems: `center`,
-              background: colors.bluePale,
-              border: `0.5px solid ${colors.blue}`,
-              borderRadius: `2px`,
-              color: colors.blue,
-              cursor: `pointer`,
-              display: `inline-flex`,
-              fontFamily: `inherit`,
-              fontSize: `16px`,
-              height: `44px`,
-              justifyContent: `center`,
-              lineHeight: `21.28px`,
-              minWidth: `51px`,
-              px: `8px`,
-              py: `2px`,
-              WebkitTapHighlightColor: `transparent`,
-              "&:active": { background: `rgba(47, 103, 144, 0.18)` },
-            }}
-          >
-            {saved ? `Saved` : `Save`}
-          </button>
-        ) : (
-          <ActionButton direction="next" onClick={onToggleResponses}>
-            Next
-          </ActionButton>
-        )}
+        <button
+          type="button"
+          onClick={onSave}
+          sx={{
+            alignItems: `center`,
+            background: colors.bluePale,
+            border: `0.5px solid ${colors.blue}`,
+            borderRadius: `2px`,
+            color: colors.blue,
+            cursor: `pointer`,
+            display: `inline-flex`,
+            fontFamily: `inherit`,
+            fontSize: `16px`,
+            height: `44px`,
+            justifyContent: `center`,
+            lineHeight: `21.28px`,
+            minWidth: `51px`,
+            px: `8px`,
+            py: `2px`,
+            WebkitTapHighlightColor: `transparent`,
+            "&:active": { background: `rgba(47, 103, 144, 0.18)` },
+          }}
+        >
+          {saved ? `Saved` : `Save`}
+        </button>
       </div>
     </Screen>
   )
@@ -961,9 +1111,6 @@ export default function Game() {
   )
   const [notes, setNotes] = React.useState<string[]>(
     () => returnState?.notes ?? Array<string>(askQuestions.length).fill(``)
-  )
-  const [expandedResponses, setExpandedResponses] = React.useState(
-    returnState?.expandedResponses ?? false
   )
   const [saved, setSaved] = React.useState(returnState?.saved ?? false)
   const setAnswer = (answer: AnswerChoice) =>
@@ -1003,7 +1150,6 @@ export default function Game() {
     setQuestionIndex(0)
     setAnswers(Array<Answer>(askQuestions.length).fill(null))
     setNotes(Array<string>(askQuestions.length).fill(``))
-    setExpandedResponses(false)
     setSaved(false)
     setScreen(`request`)
   }
@@ -1023,11 +1169,11 @@ export default function Game() {
     return (
       <ResultScreen
         answers={activeAnswers}
+        notes={activeNotes}
         request={request}
         mode={mode}
         questions={activeQuestions}
         responses={activeResponses}
-        expanded={expandedResponses}
         saved={saved}
         onBack={() => {
           setQuestionIndex(activeQuestions.length - 1)
@@ -1041,18 +1187,15 @@ export default function Game() {
           setQuestionIndex(0)
           setAnswers(Array<Answer>(askQuestions.length).fill(null))
           setNotes(Array<string>(askQuestions.length).fill(``))
-          setExpandedResponses(false)
           setSaved(false)
           setScreen(`explore`)
         }}
-        onToggleResponses={() => setExpandedResponses((current) => !current)}
         onViewSimilarSituations={() => {
           if (typeof window !== `undefined`)
             window.sessionStorage.setItem(
               returnStateStorageKey,
               JSON.stringify({
                 answers,
-                expandedResponses,
                 mode,
                 notes,
                 questionIndex,

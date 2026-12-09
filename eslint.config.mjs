@@ -8,7 +8,14 @@ import tseslint from "typescript-eslint"
 
 export default tseslint.config(
   {
-    ignores: [".cache", "dist", "node_modules", "public"],
+    ignores: [
+      ".cache",
+      ".mastra",
+      ".netlify",
+      "dist",
+      "node_modules",
+      "public",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
