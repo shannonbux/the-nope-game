@@ -1,6 +1,8 @@
 import "@fontsource/karla/400.css"
 import "@fontsource/karla/latin-300-italic.css"
 import "@fontsource/karla/700.css"
+import "@fontsource/open-sans/latin-400.css"
+import "@fontsource/open-sans/latin-700.css"
 import { tailwind } from "@theme-ui/presets"
 
 const theme = {

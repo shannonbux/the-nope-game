@@ -14,6 +14,9 @@ importers:
       '@fontsource/karla':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/open-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@mastra/core':
         specifier: ^1.87.0
         version: 1.87.0(@opentelemetry/api@1.9.1)(express@5.3.0)(zod@4.6.7)
@@ -871,6 +874,9 @@ packages:
 
   '@fontsource/karla@5.3.0':
     resolution: {integrity: sha512-zHBkxMumwFE+K4RgHQAv2xH0O2lAX9y4zPun5JEFZyNQQclZ5Oz/XvByE3CB5+rnxKEV5BXlZShIEfz0VILDmQ==}
+
+  '@fontsource/open-sans@5.3.1':
+    resolution: {integrity: sha512-wlDkPKQM9qrD98W/7UfeAMv3fBcBX8WZo+EqhFK4ePRCvEAe1LELSz6KJ1UQYa44x9fTXMBOolQZ8lsGx4Q5Rw==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -7255,6 +7261,8 @@ snapshots:
       glob: 14.0.9
 
   '@fontsource/karla@5.3.0': {}
+
+  '@fontsource/open-sans@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:

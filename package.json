@@ -28,6 +28,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@fontsource/karla": "^5.3.0",
+    "@fontsource/open-sans": "^5.3.1",
     "@mastra/core": "^1.87.0",
     "@mastra/libsql": "^1.33.0",
     "@tanstack/react-router": "^1.171.0",

@@ -401,11 +401,10 @@ function ActionButton({
         fontSize: `16px`,
         gap: `8px`,
         height: `44px`,
-        justifyContent: `flex-start`,
+        justifyContent: `center`,
         lineHeight: `21.28px`,
         opacity: disabled ? 0.45 : 1,
-        pl: `12px`,
-        pr: 0,
+        px: 0,
         py: `2px`,
         width: `88px`,
         WebkitTapHighlightColor: `transparent`,
@@ -779,7 +778,7 @@ function RequestSummary({
       sx={{
         background: `none`,
         border: 0,
-        color: `inherit`,
+        color: colors.blue,
         cursor: `pointer`,
         font: `inherit`,
         p: 0,
@@ -794,14 +793,31 @@ function RequestSummary({
     return (
       <section sx={{ display: `flex`, flexDirection: `column`, gap: `8px` }}>
         <Heading>Request</Heading>
-        <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        <p
+          sx={{
+            color: colors.text,
+            fontFamily: `"Open Sans", sans-serif`,
+            fontSize: `12px`,
+            lineHeight: `16px`,
+            m: 0,
+          }}
+        >
           {requestSummary} {editButton}
         </p>
       </section>
     )
 
   return (
-    <p sx={{ fontSize: `12px`, lineHeight: `17.4px`, m: 0, width: `100%` }}>
+    <p
+      sx={{
+        color: colors.text,
+        fontFamily: `"Open Sans", sans-serif`,
+        fontSize: `12px`,
+        lineHeight: `16px`,
+        m: 0,
+        width: `100%`,
+      }}
+    >
       <strong>Request: </strong>
       {requestSummary} {editButton}
     </p>
@@ -853,7 +869,7 @@ function QuestionScreen({
         }}
       >
         <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-          {question.prompt}
+          {`${index + 1}. ${question.prompt}`}
         </p>
         <div sx={{ display: `flex`, gap: `12px` }}>
           <ChoiceButton
@@ -1024,9 +1040,9 @@ function ResultScreen({
         >
           <p
             sx={{
-              fontSize: `21px`,
-              fontWeight: 700,
-              lineHeight: `27.93px`,
+              fontSize: `16px`,
+              fontWeight: 400,
+              lineHeight: `21.28px`,
               m: 0,
             }}
           >
@@ -1065,31 +1081,9 @@ function ResultScreen({
         <ActionButton direction="next" onClick={onRestart} showIcon={false}>
           Restart
         </ActionButton>
-        <button
-          type="button"
-          onClick={onSave}
-          sx={{
-            alignItems: `center`,
-            background: colors.bluePale,
-            border: `0.5px solid ${colors.blue}`,
-            borderRadius: `2px`,
-            color: colors.blue,
-            cursor: `pointer`,
-            display: `inline-flex`,
-            fontFamily: `inherit`,
-            fontSize: `16px`,
-            height: `44px`,
-            justifyContent: `center`,
-            lineHeight: `21.28px`,
-            minWidth: `51px`,
-            px: `8px`,
-            py: `2px`,
-            WebkitTapHighlightColor: `transparent`,
-            "&:active": { background: `rgba(47, 103, 144, 0.18)` },
-          }}
-        >
+        <ActionButton direction="next" onClick={onSave} showIcon={false}>
           {saved ? `Saved` : `Save`}
-        </button>
+        </ActionButton>
       </div>
     </Screen>
   )
