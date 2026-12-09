@@ -1002,7 +1002,7 @@ function ResultScreen({
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
-      <Heading>Personalized Recommendation</Heading>
+      <Heading>Nope Game Recommends</Heading>
       <div
         sx={{
           display: `flex`,
@@ -1012,7 +1012,7 @@ function ResultScreen({
         }}
       >
         <div
-          aria-label={`Framework conclusion: ${recommendation}`}
+          aria-label={`Nope Game recommends: ${recommendation}`}
           sx={{
             background: colors.purplePale,
             borderLeft: `2px solid ${colors.purple}`,
@@ -1021,20 +1021,6 @@ function ResultScreen({
             p: `12px`,
           }}
         >
-          <p
-            sx={{
-              color: colors.blue,
-              fontSize: `12px`,
-              fontWeight: 700,
-              letterSpacing: `0.04em`,
-              lineHeight: `16px`,
-              m: 0,
-              mb: `4px`,
-              textTransform: `uppercase`,
-            }}
-          >
-            Framework conclusion
-          </p>
           <p
             sx={{
               fontSize: `21px`,
@@ -1047,7 +1033,7 @@ function ResultScreen({
           </p>
         </div>
       </div>
-      <Heading>Details</Heading>
+      <Heading>Personalized Tips</Heading>
       <PersonalizedRecommendation
         prompt={personalizedPrompt}
         state={personalizedRecommendation}
