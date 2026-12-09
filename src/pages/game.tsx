@@ -215,13 +215,17 @@ function RecommendationContent({ recommendation }: { recommendation: string }) {
     <div sx={{ display: `flex`, flexDirection: `column`, gap: `16px` }}>
       {blocks.map((block, index) => {
         const lines = block.split(`\n`)
-        const title = lines[0]
+        const firstLine = lines[0].trim()
+        const inlineSection = firstLine.match(
+          /^\*\*(.+?)\*\*\s*(?:—|–|-|:)\s*(.*)$/
+        )
+        const title = (inlineSection?.[1] ?? firstLine)
           .replace(/^#{1,6}\s+/, ``)
           .replace(/^\*\*(.+)\*\*:?$/, `$1`)
           .trim()
         const isSectionTitle = sectionTitles.has(title)
         const content = isSectionTitle
-          ? lines.slice(1).join(`\n`).trim()
+          ? [inlineSection?.[2] ?? ``, ...lines.slice(1)].join(`\n`).trim()
           : block
 
         return (
@@ -1019,8 +1023,7 @@ function ResultScreen({
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
-      <Heading>Recommendation</Heading>
-      <div
+      <section
         sx={{
           display: `flex`,
           flexDirection: `column`,
@@ -1028,6 +1031,7 @@ function ResultScreen({
           width: `100%`,
         }}
       >
+        <Heading>Recommendation</Heading>
         <div
           aria-label={`Nope Game recommends: ${recommendation}`}
           sx={{
@@ -1049,41 +1053,59 @@ function ResultScreen({
             {recommendation}
           </p>
         </div>
-      </div>
-      <Heading>Personalized Tips</Heading>
-      <PersonalizedRecommendation
-        prompt={personalizedPrompt}
-        state={personalizedRecommendation}
-        setState={setPersonalizedRecommendation}
-      />
-      <Link
-        to="/similar-situations"
-        onClick={onViewSimilarSituations}
-        sx={{
-          color: colors.blue,
-          fontSize: `16px`,
-          lineHeight: `21.28px`,
-          mt: `auto`,
-        }}
-      >
-        See similar situations
-      </Link>
-      <div
+      </section>
+      <section
         sx={{
           display: `flex`,
-          justifyContent: `space-between`,
+          flexDirection: `column`,
+          gap: `8px`,
           width: `100%`,
         }}
       >
-        <ActionButton direction="back" onClick={onBack}>
-          Back
-        </ActionButton>
-        <ActionButton direction="next" onClick={onRestart} showIcon={false}>
-          Restart
-        </ActionButton>
-        <ActionButton direction="next" onClick={onSave} showIcon={false}>
-          {saved ? `Saved` : `Save`}
-        </ActionButton>
+        <Heading>Personalized Tips</Heading>
+        <PersonalizedRecommendation
+          prompt={personalizedPrompt}
+          state={personalizedRecommendation}
+          setState={setPersonalizedRecommendation}
+        />
+      </section>
+      <div
+        sx={{
+          display: `flex`,
+          flexDirection: `column`,
+          gap: `24px`,
+          mt: `auto`,
+          width: `100%`,
+        }}
+      >
+        <Link
+          to="/similar-situations"
+          onClick={onViewSimilarSituations}
+          sx={{
+            color: colors.blue,
+            fontSize: `16px`,
+            lineHeight: `21.28px`,
+          }}
+        >
+          See similar situations
+        </Link>
+        <div
+          sx={{
+            display: `flex`,
+            justifyContent: `space-between`,
+            width: `100%`,
+          }}
+        >
+          <ActionButton direction="back" onClick={onBack}>
+            Back
+          </ActionButton>
+          <ActionButton direction="next" onClick={onRestart} showIcon={false}>
+            Restart
+          </ActionButton>
+          <ActionButton direction="next" onClick={onSave} showIcon={false}>
+            {saved ? `Saved` : `Save`}
+          </ActionButton>
+        </div>
       </div>
     </Screen>
   )
