@@ -1,6 +1,7 @@
 /** @jsxImportSource theme-ui */
 import React from "react"
 import { Link } from "@tanstack/react-router"
+import Spinner from "react-spinkit"
 
 import checkNo from "../images/nopegame-v2/check-no.svg"
 import checkYes from "../images/nopegame-v2/check-yes.svg"
@@ -131,6 +132,7 @@ type ReturnState = {
   answers: Answer[]
   mode: Mode
   notes: string[]
+  personalizedRecommendation?: RecommendationState
   questionIndex: number
   request: string
   saved: boolean
@@ -138,6 +140,7 @@ type ReturnState = {
 }
 
 type RecommendationState =
+  | { status: `idle`; text: `` }
   | { status: `loading`; text: `` }
   | { status: `ready`; text: string }
   | { status: `error`; text: `` }
@@ -255,12 +258,15 @@ function RecommendationContent({ recommendation }: { recommendation: string }) {
   )
 }
 
-function PersonalizedRecommendation({ prompt }: { prompt: string }) {
-  const [state, setState] = React.useState<RecommendationState>({
-    status: `loading`,
-    text: ``,
-  })
-
+function PersonalizedRecommendation({
+  prompt,
+  state,
+  setState,
+}: {
+  prompt: string
+  state: RecommendationState
+  setState: React.Dispatch<React.SetStateAction<RecommendationState>>
+}) {
   const requestRecommendation = React.useCallback(async () => {
     setState({ status: `loading`, text: `` })
 
@@ -281,11 +287,11 @@ function PersonalizedRecommendation({ prompt }: { prompt: string }) {
     } catch {
       setState({ status: `error`, text: `` })
     }
-  }, [prompt])
+  }, [prompt, setState])
 
   React.useEffect(() => {
-    void requestRecommendation()
-  }, [requestRecommendation])
+    if (state.status === `idle`) void requestRecommendation()
+  }, [requestRecommendation, state.status])
 
   return (
     <section
@@ -298,10 +304,18 @@ function PersonalizedRecommendation({ prompt }: { prompt: string }) {
       }}
     >
       {state.status === `loading` && (
-        <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-          <span aria-hidden="true">✨ </span>
-          Thinking this through…
-        </p>
+        <div
+          sx={{
+            alignItems: `center`,
+            display: `flex`,
+            gap: `8px`,
+          }}
+        >
+          <Spinner name="ball-grid-beat" color={colors.blue} fadeIn="none" />
+          <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+            Thinking this through…
+          </p>
+        </div>
       )}
       {state.status === `ready` && (
         <RecommendationContent recommendation={state.text} />
@@ -931,6 +945,8 @@ function ResultScreen({
   questions,
   responses,
   saved,
+  personalizedRecommendation,
+  setPersonalizedRecommendation,
   onBack,
   onEdit,
   onSave,
@@ -944,6 +960,10 @@ function ResultScreen({
   questions: Question[]
   responses: string[]
   saved: boolean
+  personalizedRecommendation: RecommendationState
+  setPersonalizedRecommendation: React.Dispatch<
+    React.SetStateAction<RecommendationState>
+  >
   onBack: () => void
   onEdit: () => void
   onSave: () => void
@@ -991,39 +1011,48 @@ function ResultScreen({
           width: `100%`,
         }}
       >
-        {responses.map((response, index) =>
-          index === recommendationIndex ? (
-            <div
-              key={response}
-              sx={{
-                borderLeft: `2px solid ${colors.blue}`,
-                boxSizing: `border-box`,
-                fontSize: `21px`,
-                fontWeight: 700,
-                lineHeight: `27.93px`,
-                pl: `16px`,
-                py: `8px`,
-              }}
-            >
-              {response}
-            </div>
-          ) : (
-            <p
-              key={response}
-              sx={{
-                fontSize: `16px`,
-                lineHeight: `21.28px`,
-                m: 0,
-                pl: `7px`,
-              }}
-            >
-              {response}
-            </p>
-          )
-        )}
+        <div
+          aria-label={`Framework conclusion: ${recommendation}`}
+          sx={{
+            background: colors.bluePale,
+            borderLeft: `2px solid ${colors.blue}`,
+            borderRadius: `4px`,
+            boxSizing: `border-box`,
+            p: `12px`,
+          }}
+        >
+          <p
+            sx={{
+              color: colors.blue,
+              fontSize: `12px`,
+              fontWeight: 700,
+              letterSpacing: `0.04em`,
+              lineHeight: `16px`,
+              m: 0,
+              mb: `4px`,
+              textTransform: `uppercase`,
+            }}
+          >
+            Framework conclusion
+          </p>
+          <p
+            sx={{
+              fontSize: `21px`,
+              fontWeight: 700,
+              lineHeight: `27.93px`,
+              m: 0,
+            }}
+          >
+            {recommendation}
+          </p>
+        </div>
       </div>
       <Heading>Details</Heading>
-      <PersonalizedRecommendation prompt={personalizedPrompt} />
+      <PersonalizedRecommendation
+        prompt={personalizedPrompt}
+        state={personalizedRecommendation}
+        setState={setPersonalizedRecommendation}
+      />
       <Link
         to="/similar-situations"
         onClick={onViewSimilarSituations}
@@ -1098,18 +1127,27 @@ export default function Game() {
     () => returnState?.notes ?? Array<string>(askQuestions.length).fill(``)
   )
   const [saved, setSaved] = React.useState(returnState?.saved ?? false)
-  const setAnswer = (answer: AnswerChoice) =>
+  const [personalizedRecommendation, setPersonalizedRecommendation] =
+    React.useState<RecommendationState>(
+      () =>
+        returnState?.personalizedRecommendation ?? { status: `idle`, text: `` }
+    )
+  const setAnswer = (answer: AnswerChoice) => {
+    setPersonalizedRecommendation({ status: `idle`, text: `` })
     setAnswers((current) => {
       const next = [...current]
       next[questionIndex] = next[questionIndex] === answer ? null : answer
       return next
     })
-  const setNote = (note: string) =>
+  }
+  const setNote = (note: string) => {
+    setPersonalizedRecommendation({ status: `idle`, text: `` })
     setNotes((current) => {
       const next = [...current]
       next[questionIndex] = note
       return next
     })
+  }
   const goNext = () => {
     if (questionIndex === activeQuestions.length - 1) setScreen(`result`)
     else setQuestionIndex((current) => current + 1)
@@ -1135,6 +1173,7 @@ export default function Game() {
     setQuestionIndex(0)
     setAnswers(Array<Answer>(askQuestions.length).fill(null))
     setNotes(Array<string>(askQuestions.length).fill(``))
+    setPersonalizedRecommendation({ status: `idle`, text: `` })
     setSaved(false)
     setScreen(`request`)
   }
@@ -1145,7 +1184,10 @@ export default function Game() {
       <RequestScreen
         mode={mode}
         request={request}
-        setRequest={setRequest}
+        setRequest={(nextRequest) => {
+          setPersonalizedRecommendation({ status: `idle`, text: `` })
+          setRequest(nextRequest)
+        }}
         onBack={() => setScreen(`explore`)}
         onNext={() => setScreen(`question`)}
       />
@@ -1160,6 +1202,8 @@ export default function Game() {
         questions={activeQuestions}
         responses={activeResponses}
         saved={saved}
+        personalizedRecommendation={personalizedRecommendation}
+        setPersonalizedRecommendation={setPersonalizedRecommendation}
         onBack={() => {
           setQuestionIndex(activeQuestions.length - 1)
           setScreen(`question`)
@@ -1172,6 +1216,7 @@ export default function Game() {
           setQuestionIndex(0)
           setAnswers(Array<Answer>(askQuestions.length).fill(null))
           setNotes(Array<string>(askQuestions.length).fill(``))
+          setPersonalizedRecommendation({ status: `idle`, text: `` })
           setSaved(false)
           setScreen(`explore`)
         }}
@@ -1183,6 +1228,10 @@ export default function Game() {
                 answers,
                 mode,
                 notes,
+                personalizedRecommendation:
+                  personalizedRecommendation.status === `loading`
+                    ? { status: `idle`, text: `` }
+                    : personalizedRecommendation,
                 questionIndex,
                 request,
                 saved,
