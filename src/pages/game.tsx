@@ -311,7 +311,7 @@ function PersonalizedRecommendation({
             gap: `8px`,
           }}
         >
-          <Spinner name="ball-grid-beat" color={colors.blue} fadeIn="none" />
+          <Spinner name="ball-grid-beat" color={colors.purple} fadeIn="none" />
           <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
             Thinking this through…
           </p>
@@ -1014,8 +1014,8 @@ function ResultScreen({
         <div
           aria-label={`Framework conclusion: ${recommendation}`}
           sx={{
-            background: colors.bluePale,
-            borderLeft: `2px solid ${colors.blue}`,
+            background: colors.purplePale,
+            borderLeft: `2px solid ${colors.purple}`,
             borderRadius: `4px`,
             boxSizing: `border-box`,
             p: `12px`,
