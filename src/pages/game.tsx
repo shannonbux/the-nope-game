@@ -299,7 +299,8 @@ function PersonalizedRecommendation({ prompt }: { prompt: string }) {
     >
       {state.status === `loading` && (
         <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-          Creating your personalized recommendation…
+          <span aria-hidden="true">✨ </span>
+          Thinking this through…
         </p>
       )}
       {state.status === `ready` && (
@@ -981,6 +982,7 @@ function ResultScreen({
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
+      <Heading>Personalized Recommendation</Heading>
       <div
         sx={{
           display: `flex`,
@@ -1020,6 +1022,8 @@ function ResultScreen({
           )
         )}
       </div>
+      <Heading>Details</Heading>
+      <PersonalizedRecommendation prompt={personalizedPrompt} />
       <Link
         to="/similar-situations"
         onClick={onViewSimilarSituations}
@@ -1027,18 +1031,15 @@ function ResultScreen({
           color: colors.blue,
           fontSize: `16px`,
           lineHeight: `21.28px`,
-          mt: `-8px`,
+          mt: `auto`,
         }}
       >
         See similar situations
       </Link>
-      <Heading>Details</Heading>
-      <PersonalizedRecommendation prompt={personalizedPrompt} />
       <div
         sx={{
           display: `flex`,
           justifyContent: `space-between`,
-          mt: `auto`,
           width: `100%`,
         }}
       >
