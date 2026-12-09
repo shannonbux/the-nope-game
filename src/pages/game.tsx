@@ -1002,7 +1002,7 @@ function ResultScreen({
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
-      <Heading>Nope Game Recommends</Heading>
+      <Heading>Recommendation</Heading>
       <div
         sx={{
           display: `flex`,
@@ -1016,7 +1016,7 @@ function ResultScreen({
           sx={{
             background: colors.purplePale,
             borderLeft: `2px solid ${colors.purple}`,
-            borderRadius: `4px`,
+            borderRadius: `2px 0 0 2px`,
             boxSizing: `border-box`,
             p: `12px`,
           }}
