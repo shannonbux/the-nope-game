@@ -205,6 +205,7 @@ Please create my personalized recommendation.`
 function RecommendationContent({ recommendation }: { recommendation: string }) {
   const sectionTitles = new Set([
     `What this points to`,
+    `Something to consider`,
     `Words you could use`,
     `For your journal`,
   ])
