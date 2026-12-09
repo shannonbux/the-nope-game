@@ -291,15 +291,12 @@ function PersonalizedRecommendation({ prompt }: { prompt: string }) {
     <section
       aria-live="polite"
       sx={{
-        borderTop: `1px solid ${colors.gray}`,
         display: `flex`,
         flexDirection: `column`,
         gap: `12px`,
-        pt: `16px`,
         width: `100%`,
       }}
     >
-      <Heading>Your personalized recommendation</Heading>
       {state.status === `loading` && (
         <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
           Creating your personalized recommendation…
@@ -973,16 +970,6 @@ function ResultScreen({
   const requestSummary =
     request ||
     `My coworker wants me to water her plants while she’s out of town.`
-  const advice =
-    mode === `ask`
-      ? `${requestSummary} has ${affirmativeSignals} signal${
-          affirmativeSignals === 1 ? `` : `s`
-        } in favor of asking. ${recommendation}`
-      : recommendationIndex <= 2
-        ? `${requestSummary} appears clear and manageable based on your responses. ${recommendation}`
-        : recommendationIndex >= 6
-          ? `${requestSummary} does not appear to be a good fit for you right now. ${recommendation}`
-          : `${requestSummary} calls for a clear, respectful boundary. ${recommendation}`
   const personalizedPrompt = buildPersonalizedRecommendationPrompt({
     answers,
     mode,
@@ -994,11 +981,6 @@ function ResultScreen({
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
-      <Heading>Advice based on your responses:</Heading>
-      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0, width: `100%` }}>
-        {advice}
-      </p>
-      <PersonalizedRecommendation prompt={personalizedPrompt} />
       <div
         sx={{
           display: `flex`,
@@ -1050,6 +1032,8 @@ function ResultScreen({
       >
         See similar situations
       </Link>
+      <Heading>Details</Heading>
+      <PersonalizedRecommendation prompt={personalizedPrompt} />
       <div
         sx={{
           display: `flex`,
