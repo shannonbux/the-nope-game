@@ -796,9 +796,9 @@ function RequestSummary({
         <p
           sx={{
             color: colors.text,
-            fontFamily: `"Open Sans", sans-serif`,
-            fontSize: `12px`,
-            lineHeight: `16px`,
+            fontFamily: `inherit`,
+            fontSize: `16px`,
+            lineHeight: `21.28px`,
             m: 0,
           }}
         >
