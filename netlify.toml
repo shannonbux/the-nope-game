@@ -5,6 +5,11 @@
 [build.environment]
   NODE_VERSION = "26.13.1"
 
+[dev]
+  command = "pnpm exec vite --host 127.0.0.1 --port 3000"
+  framework = "#custom"
+  targetPort = 3000
+
 [[redirects]]
   from = "/api/personalized-recommendation"
   to = "/.netlify/functions/personalized-recommendation"

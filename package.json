@@ -13,6 +13,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "dev:netlify": "netlify dev --port 5173",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
@@ -54,6 +55,7 @@
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "mastra": "^1.41.0",
+    "netlify-cli": "^27.25.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
