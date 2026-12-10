@@ -1,348 +1,223 @@
 /** @jsxImportSource theme-ui */
 import React from "react"
+import Spinner from "react-spinkit"
 import { Link } from "@tanstack/react-router"
 
+import {
+  readSimilarSituationsCache,
+  type DifferentRecommendationScenario,
+  type SimilarScenario,
+  type SimilarSituationsCache,
+  type SimilarSituationsResult,
+  writeSimilarSituationsCache,
+} from "../game/similar-situations"
+
 const colors = {
-  text: `#333333`,
   blue: `#2C5985`,
   bluePale: `rgba(47, 103, 144, 0.1)`,
-  gray: `#DCDCDC`,
+  purple: `#392880`,
+  text: `#333333`,
 }
 
-type Situation = {
-  title: string
-  situation: string
-  why: string
-}
+const returnStateStorageKey = `nope-game-v2-return-state`
 
-type Recommendation = {
-  label: string
-  examples: Situation[]
-}
+type LoadState = `error` | `loading` | `missing` | `ready`
 
-type LibrarySection = {
-  title: string
-  description: string
-  recommendations: Recommendation[]
-}
-
-const librarySections: LibrarySection[] = [
-  {
-    title: `When you are deciding how strongly to ask`,
-    description: `Examples of requests and the level of persistence that may fit them.`,
-    recommendations: [
-      {
-        label: `Don’t ask; don’t hint.`,
-        examples: [
-          {
-            title: `A coworker’s already-full weekend`,
-            situation: `Someone hopes a coworker can take a shift, but the coworker has already said they have family plans.`,
-            why: `The person cannot reasonably give what is being asked for, so pursuing it further would not be useful.`,
-          },
-        ],
-      },
-      {
-        label: `Hint indirectly; take no.`,
-        examples: [
-          {
-            title: `A casual invitation`,
-            situation: `Someone would enjoy company at a neighborhood event but knows their friend has had a demanding week.`,
-            why: `A light opening gives the friend room to opt in without creating pressure.`,
-          },
-        ],
-      },
-      {
-        label: `Hint openly; take no.`,
-        examples: [
-          {
-            title: `A shared project`,
-            situation: `A student could use feedback on a draft from a classmate who is also busy with finals.`,
-            why: `The need can be named clearly while leaving the classmate fully free to decline.`,
-          },
-        ],
-      },
-      {
-        label: `Ask tentatively; take no.`,
-        examples: [
-          {
-            title: `A landlord repair request`,
-            situation: `A tenant notices a loose screen door and asks their landlord whether it could be looked at.`,
-            why: `The request is reasonable, but the timing and process may be outside the tenant’s control.`,
-          },
-        ],
-      },
-      {
-        label: `Ask gracefully, but take no.`,
-        examples: [
-          {
-            title: `A favor from a friend`,
-            situation: `Someone asks a friend for a ride to an appointment after checking that the friend has access to a car.`,
-            why: `The request is direct and appropriate, while the friend’s own plans still matter.`,
-          },
-        ],
-      },
-      {
-        label: `Ask confidently; take no.`,
-        examples: [
-          {
-            title: `Clear kitchen expectations`,
-            situation: `A roommate asks to keep shared counters clear enough to cook on weeknights.`,
-            why: `The request is specific, tied to a shared space, and compatible with keeping the relationship respectful.`,
-          },
-        ],
-      },
-      {
-        label: `Ask confidently; resist no.`,
-        examples: [
-          {
-            title: `A delayed work reimbursement`,
-            situation: `An employee follows up with payroll about an expense reimbursement that was approved but has not arrived.`,
-            why: `The person has a clear basis for asking and may need to follow up once rather than dropping it immediately.`,
-          },
-        ],
-      },
-      {
-        label: `Ask firmly; resist no.`,
-        examples: [
-          {
-            title: `Accessible meeting materials`,
-            situation: `An attendee asks an event organizer for the accessible format that was promised during registration.`,
-            why: `The request is concrete and important enough to state firmly if it is initially overlooked.`,
-          },
-        ],
-      },
-      {
-        label: `Ask firmly; insist; negotiate, keep trying.`,
-        examples: [
-          {
-            title: `A serious housing repair`,
-            situation: `A tenant reports a water leak that is damaging the ceiling and follows up when the first repair date falls through.`,
-            why: `The problem is significant, documented, and may require a clear record and continued follow-through.`,
-          },
-        ],
-      },
-      {
-        label: `Don't take no for an answer.`,
-        examples: [
-          {
-            title: `An immediate safety concern`,
-            situation: `A person needs urgent help after a dangerous condition is ignored by the party responsible for addressing it.`,
-            why: `Safety can require escalating through appropriate emergency or formal channels rather than accepting an unsafe refusal.`,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: `When you are deciding how strongly to say yes or no`,
-    description: `Examples of responses to another person’s request.`,
-    recommendations: [
-      {
-        label: `Do it without being asked.`,
-        examples: [
-          {
-            title: `Helping with a shared task`,
-            situation: `Someone sees their housemate struggling to bring in groceries and has the time and ability to help.`,
-            why: `The favor is small, appropriate, and aligns with how the people support each other.`,
-          },
-        ],
-      },
-      {
-        label: `Don’t complain; do it cheerfully.`,
-        examples: [
-          {
-            title: `A small family favor`,
-            situation: `A sibling asks for a ride to a nearby appointment during a free afternoon.`,
-            why: `The request is manageable and helping supports a relationship the person values.`,
-          },
-        ],
-      },
-      {
-        label: `Do it, even if you’re not cheerful about it.`,
-        examples: [
-          {
-            title: `An airport pickup`,
-            situation: `A sister asks for a ride from the airport, and the person can manage it even though it is inconvenient.`,
-            why: `The request is clear and doable, and the person values showing up for the relationship without needing to perform enthusiasm.`,
-          },
-        ],
-      },
-      {
-        label: `Do it, but show that you’d rather not.`,
-        examples: [
-          {
-            title: `Taking on an extra errand`,
-            situation: `A friend needs a last-minute favor that the person can do, but it disrupts an already busy evening.`,
-            why: `Agreeing can be generous while still making the inconvenience visible for future planning.`,
-          },
-        ],
-      },
-      {
-        label: `Say you’d rather not, but do it gracefully.`,
-        examples: [
-          {
-            title: `A recurring favor`,
-            situation: `A neighbor asks again for help with a task they could reasonably arrange themselves.`,
-            why: `The person may choose to help this time while naming that it cannot become an expectation.`,
-          },
-        ],
-      },
-      {
-        label: `Say no firmly, but reconsider.`,
-        examples: [
-          {
-            title: `A request during a packed week`,
-            situation: `A friend asks to borrow a car for a weekend when the person expects to need it for work.`,
-            why: `No is the workable answer now, though a different date or detail could change the situation.`,
-          },
-        ],
-      },
-      {
-        label: `Say no confidently; resist saying yes.`,
-        examples: [
-          {
-            title: `An unwanted volunteer role`,
-            situation: `A parent is repeatedly asked to lead a school activity that does not fit their capacity.`,
-            why: `The request is not a good fit, and pressure from others should not turn it into an obligation.`,
-          },
-        ],
-      },
-      {
-        label: `Say no firmly; resist saying yes.`,
-        examples: [
-          {
-            title: `A boundary around personal property`,
-            situation: `An acquaintance asks to borrow expensive equipment after returning it late in the past.`,
-            why: `The person has a clear reason to protect the boundary, even if the acquaintance persists.`,
-          },
-        ],
-      },
-      {
-        label: `Don’t do it.`,
-        examples: [
-          {
-            title: `A request that conflicts with a core need`,
-            situation: `A friend asks to borrow a car for an out-of-state trip when the owner needs it for work and is not comfortable with the plan.`,
-            why: `The request is not workable and saying yes would create a meaningful cost for the person.`,
-          },
-        ],
-      },
-    ],
-  },
-]
-
-function RecommendationAccordion({
-  recommendation,
-}: {
-  recommendation: Recommendation
-}) {
-  const [isOpen, setIsOpen] = React.useState(false)
-  const panelId = React.useId()
-  const buttonId = React.useId()
-
+function ScenarioCard({ scenario }: { scenario: SimilarScenario }) {
   return (
-    <section
+    <article
       sx={{
-        borderBottom: `1px solid ${colors.gray}`,
-        width: `100%`,
+        borderLeft: `2px solid ${colors.purple}`,
+        display: `flex`,
+        flexDirection: `column`,
+        gap: `4px`,
+        pl: `12px`,
       }}
     >
-      <button
-        aria-controls={panelId}
-        aria-expanded={isOpen}
-        id={buttonId}
-        onClick={() => setIsOpen((current) => !current)}
-        type="button"
+      <h3
         sx={{
-          alignItems: `center`,
-          background: `transparent`,
-          border: 0,
-          color: colors.text,
-          cursor: `pointer`,
-          display: `flex`,
-          fontFamily: `inherit`,
           fontSize: `16px`,
           fontWeight: 700,
-          justifyContent: `space-between`,
           lineHeight: `21.28px`,
-          minHeight: `52px`,
-          p: `12px 0`,
-          textAlign: `left`,
-          width: `100%`,
-          WebkitTapHighlightColor: `transparent`,
-          "&:active": { background: colors.bluePale },
+          m: 0,
         }}
       >
-        <span>{recommendation.label}</span>
-        <span
-          aria-hidden="true"
-          sx={{
-            color: colors.blue,
-            flex: `0 0 auto`,
-            fontSize: `22px`,
-            fontWeight: 400,
-            lineHeight: 1,
-            ml: `16px`,
-            transform: isOpen ? `rotate(45deg)` : `rotate(0deg)`,
-            transition: `transform 120ms ease-out`,
-          }}
-        >
-          +
-        </span>
-      </button>
-      {isOpen && (
-        <div
-          aria-labelledby={buttonId}
-          id={panelId}
-          sx={{
-            display: `flex`,
-            flexDirection: `column`,
-            gap: `12px`,
-            pb: `16px`,
-          }}
-        >
-          {recommendation.examples.map((example) => (
-            <article
-              key={example.title}
-              sx={{
-                borderLeft: `2px solid ${colors.blue}`,
-                display: `flex`,
-                flexDirection: `column`,
-                gap: `4px`,
-                pl: `12px`,
-              }}
-            >
-              <h3
-                sx={{
-                  fontSize: `16px`,
-                  lineHeight: `21.28px`,
-                  m: 0,
-                }}
-              >
-                {example.title}
-              </h3>
-              <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-                {example.situation}
-              </p>
-              <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-                <strong>Why it may fit: </strong>
-                {example.why}
-              </p>
-            </article>
+        {scenario.title}
+      </h3>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        {scenario.situation}
+      </p>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        <strong>Why it may land here: </strong>
+        {scenario.whySameRecommendation}
+      </p>
+    </article>
+  )
+}
+
+function DifferentScenarioCard({
+  scenario,
+}: {
+  scenario: DifferentRecommendationScenario
+}) {
+  return (
+    <article
+      sx={{
+        borderLeft: `2px solid ${colors.purple}`,
+        display: `flex`,
+        flexDirection: `column`,
+        gap: `4px`,
+        pl: `12px`,
+      }}
+    >
+      <h3
+        sx={{
+          fontSize: `16px`,
+          fontWeight: 700,
+          lineHeight: `21.28px`,
+          m: 0,
+        }}
+      >
+        {scenario.title}
+      </h3>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        {scenario.situation}
+      </p>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        <strong>Different recommendation: </strong>
+        {scenario.recommendation}
+      </p>
+      <ul sx={{ m: 0, pl: `20px` }}>
+        {scenario.keyDifferences.map((difference) => (
+          <li key={difference} sx={{ fontSize: `16px`, lineHeight: `21.28px` }}>
+            {difference}
+          </li>
+        ))}
+      </ul>
+      <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+        <strong>Why it differs: </strong>
+        {scenario.whyDifferent}
+      </p>
+    </article>
+  )
+}
+
+function SimilarSituationsContent({
+  scenarios,
+}: {
+  scenarios: SimilarSituationsResult
+}) {
+  return (
+    <>
+      <section
+        sx={{
+          display: `flex`,
+          flexDirection: `column`,
+          gap: `16px`,
+          width: `100%`,
+        }}
+      >
+        <div>
+          <h2
+            sx={{
+              color: `#000000`,
+              fontSize: `21px`,
+              lineHeight: `27.93px`,
+              m: 0,
+            }}
+          >
+            Same recommended answer
+          </h2>
+          <p sx={{ m: `8px 0 0` }}>
+            Different situations can lead to the same answer strength when the
+            underlying signals line up.
+          </p>
+        </div>
+        <div sx={{ display: `flex`, flexDirection: `column`, gap: `16px` }}>
+          {scenarios.sameRecommendedAnswer.map((scenario) => (
+            <ScenarioCard key={scenario.title} scenario={scenario} />
           ))}
         </div>
-      )}
-    </section>
+      </section>
+      <section
+        sx={{
+          display: `flex`,
+          flexDirection: `column`,
+          gap: `16px`,
+          width: `100%`,
+        }}
+      >
+        <div>
+          <h2
+            sx={{
+              color: `#000000`,
+              fontSize: `21px`,
+              lineHeight: `27.93px`,
+              m: 0,
+            }}
+          >
+            Similar scenario with different answer
+          </h2>
+          <p sx={{ m: `8px 0 0` }}>
+            A small change in context can change what fits.
+          </p>
+        </div>
+        <DifferentScenarioCard
+          scenario={scenarios.similarScenarioWithDifferentAnswer}
+        />
+      </section>
+    </>
   )
 }
 
 export default function SimilarSituations() {
+  const [cache, setCache] = React.useState<SimilarSituationsCache | null>(
+    readSimilarSituationsCache
+  )
+  const [loadState, setLoadState] = React.useState<LoadState>(() => {
+    if (!cache) return `missing`
+    return cache.scenarios ? `ready` : `loading`
+  })
+  const hasRequested = React.useRef(false)
+
+  const requestScenarios = React.useCallback(async () => {
+    if (!cache || hasRequested.current) return
+
+    hasRequested.current = true
+    setLoadState(`loading`)
+
+    try {
+      const response = await fetch(`/api/similar-situations`, {
+        body: JSON.stringify({ context: cache.context }),
+        headers: { "Content-Type": `application/json` },
+        method: `POST`,
+      })
+      const data = (await response.json()) as {
+        scenarios?: SimilarSituationsResult
+      }
+
+      if (!response.ok || !data.scenarios)
+        throw new Error(`Similar situations request failed.`)
+
+      const nextCache = { ...cache, scenarios: data.scenarios }
+      writeSimilarSituationsCache(nextCache)
+      setCache(nextCache)
+      setLoadState(`ready`)
+    } catch {
+      setLoadState(`error`)
+    }
+  }, [cache])
+
+  React.useEffect(() => {
+    if (cache && !cache.scenarios) void requestScenarios()
+  }, [cache, requestScenarios])
+
   const returnToLastGameScreen = (
     event: React.MouseEvent<HTMLAnchorElement>
   ) => {
     if (
       typeof window === `undefined` ||
-      !window.sessionStorage.getItem(`nope-game-v2-return-state`)
+      !window.sessionStorage.getItem(returnStateStorageKey)
     )
       return
 
@@ -356,7 +231,10 @@ export default function SimilarSituations() {
         background: `#FFFFFF`,
         boxSizing: `border-box`,
         color: colors.text,
+        display: `flex`,
+        flexDirection: `column`,
         fontSize: `16px`,
+        gap: `32px`,
         lineHeight: `21.28px`,
         margin: `0 auto`,
         maxWidth: `640px`,
@@ -369,16 +247,15 @@ export default function SimilarSituations() {
         to="/game"
         onClick={returnToLastGameScreen}
         sx={{
+          alignSelf: `flex-start`,
           color: colors.blue,
-          display: `inline-block`,
           fontSize: `16px`,
           lineHeight: `21.28px`,
-          mb: `24px`,
         }}
       >
         ← Back to the game
       </Link>
-      <header sx={{ mb: `32px` }}>
+      <header>
         <h1
           sx={{
             color: `#000000`,
@@ -394,29 +271,52 @@ export default function SimilarSituations() {
           answers determine what fits your situation.
         </p>
       </header>
-      {librarySections.map((section) => (
-        <section key={section.title} sx={{ mb: `32px` }}>
-          <h2
+      {loadState === `loading` && (
+        <div sx={{ alignItems: `center`, display: `flex`, gap: `8px` }}>
+          <Spinner name="ball-grid-beat" color={colors.purple} fadeIn="none" />
+          <p sx={{ m: 0 }}>Finding related situations…</p>
+        </div>
+      )}
+      {loadState === `ready` && cache?.scenarios && (
+        <SimilarSituationsContent scenarios={cache.scenarios} />
+      )}
+      {loadState === `error` && (
+        <section sx={{ display: `flex`, flexDirection: `column`, gap: `12px` }}>
+          <p sx={{ m: 0 }}>We couldn’t create similar situations right now.</p>
+          <button
+            type="button"
+            onClick={() => {
+              hasRequested.current = false
+              void requestScenarios()
+            }}
             sx={{
-              color: `#000000`,
-              fontSize: `21px`,
-              lineHeight: `27.93px`,
-              m: 0,
+              alignSelf: `flex-start`,
+              background: `none`,
+              border: 0,
+              color: colors.blue,
+              cursor: `pointer`,
+              fontFamily: `inherit`,
+              fontSize: `16px`,
+              lineHeight: `21.28px`,
+              p: 0,
+              textDecoration: `underline`,
+              WebkitTapHighlightColor: `transparent`,
             }}
           >
-            {section.title}
-          </h2>
-          <p sx={{ m: `8px 0 16px` }}>{section.description}</p>
-          <div sx={{ borderTop: `1px solid ${colors.gray}` }}>
-            {section.recommendations.map((recommendation) => (
-              <RecommendationAccordion
-                key={recommendation.label}
-                recommendation={recommendation}
-              />
-            ))}
-          </div>
+            Try again
+          </button>
         </section>
-      ))}
+      )}
+      {loadState === `missing` && (
+        <section sx={{ display: `flex`, flexDirection: `column`, gap: `12px` }}>
+          <p sx={{ m: 0 }}>
+            Finish a game first to see examples based on your result.
+          </p>
+          <Link to="/game" sx={{ alignSelf: `flex-start`, color: colors.blue }}>
+            Start the game
+          </Link>
+        </section>
+      )}
     </main>
   )
 }

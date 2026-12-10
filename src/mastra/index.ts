@@ -5,6 +5,7 @@ import { Mastra } from "@mastra/core"
 import { LibSQLStore } from "@mastra/libsql"
 
 import { personalizedRecommendationAgent } from "./agents/personalized-recommendation"
+import { similarSituationsAgent } from "./agents/similar-situations"
 
 function findProjectRoot(startingDirectory: string) {
   let directory = startingDirectory
@@ -25,7 +26,7 @@ const databasePath = join(projectRoot, ".mastra", "nope-game.db")
 mkdirSync(dirname(databasePath), { recursive: true })
 
 export const mastra = new Mastra({
-  agents: { personalizedRecommendationAgent },
+  agents: { personalizedRecommendationAgent, similarSituationsAgent },
   storage: new LibSQLStore({
     id: "nope-game-studio",
     url: `file:${databasePath}`,

@@ -11,6 +11,10 @@ import {
   askRecommendationIndex,
   type AskAnswer,
 } from "../game/ask-recommendation"
+import {
+  readSimilarSituationsCache,
+  writeSimilarSituationsCache,
+} from "../game/similar-situations"
 
 type Answer = AskAnswer
 type AnswerChoice = Exclude<Answer, null>
@@ -1015,7 +1019,7 @@ function ResultScreen({
   onEdit: () => void
   onSave: () => void
   onRestart: () => void
-  onViewSimilarSituations: () => void
+  onViewSimilarSituations: (context: string) => void
 }) {
   const affirmativeSignals = answers.reduce((total, answer, index) => {
     const supportsYes =
@@ -1122,7 +1126,7 @@ function ResultScreen({
       >
         <Link
           to="/similar-situations"
-          onClick={onViewSimilarSituations}
+          onClick={() => onViewSimilarSituations(personalizedPrompt)}
           sx={{
             color: colors.blue,
             fontSize: `16px`,
@@ -1298,8 +1302,11 @@ export default function Game() {
           setSaved(false)
           setScreen(`explore`)
         }}
-        onViewSimilarSituations={() => {
-          if (typeof window !== `undefined`)
+        onViewSimilarSituations={(context) => {
+          if (typeof window !== `undefined`) {
+            const existingSimilarSituations = readSimilarSituationsCache()
+            if (existingSimilarSituations?.context !== context)
+              writeSimilarSituationsCache({ context })
             window.sessionStorage.setItem(
               returnStateStorageKey,
               JSON.stringify({
@@ -1316,6 +1323,7 @@ export default function Game() {
                 screen,
               } satisfies ReturnState)
             )
+          }
         }}
       />
     )
