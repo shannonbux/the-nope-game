@@ -202,6 +202,32 @@ ${answerDetails}
 Please create my personalized recommendation.`
 }
 
+function buildSessionCopyText({
+  personalizedPrompt,
+  personalizedRecommendation,
+}: {
+  personalizedPrompt: string
+  personalizedRecommendation: RecommendationState
+}) {
+  const quizContext = personalizedPrompt.replace(
+    `\n\nPlease create my personalized recommendation.`,
+    ``
+  )
+  const personalizedTips =
+    personalizedRecommendation.status === `ready`
+      ? personalizedRecommendation.text
+      : `Personalized tips were unavailable for this session.`
+
+  return `I completed the Nope Game and would like to continue thinking this through.
+
+${quizContext}
+
+Personalized tips from the Nope Game:
+${personalizedTips}
+
+My follow-up question is:`
+}
+
 function RecommendationContent({ recommendation }: { recommendation: string }) {
   const sectionTitles = new Set([
     `What this points to`,
@@ -1020,6 +1046,22 @@ function ResultScreen({
     recommendation,
     request: requestSummary,
   })
+  const [copyStatus, setCopyStatus] = React.useState<
+    `idle` | `copied` | `error`
+  >(`idle`)
+  const canCopySession =
+    personalizedRecommendation.status === `ready` ||
+    personalizedRecommendation.status === `error`
+  const copyWholeSession = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        buildSessionCopyText({ personalizedPrompt, personalizedRecommendation })
+      )
+      setCopyStatus(`copied`)
+    } catch {
+      setCopyStatus(`error`)
+    }
+  }
   return (
     <Screen>
       <RequestSummary request={request} onEdit={onEdit} showHeading />
@@ -1089,6 +1131,39 @@ function ResultScreen({
         >
           See similar situations
         </Link>
+        <button
+          type="button"
+          disabled={!canCopySession}
+          onClick={() => void copyWholeSession()}
+          aria-live="polite"
+          sx={{
+            alignSelf: `flex-start`,
+            background: colors.bluePale,
+            border: `0.5px solid ${colors.blue}`,
+            borderRadius: `2px`,
+            color: colors.blue,
+            cursor: canCopySession ? `pointer` : `not-allowed`,
+            fontFamily: `inherit`,
+            fontSize: `16px`,
+            height: `44px`,
+            lineHeight: `21.28px`,
+            opacity: canCopySession ? 1 : 0.45,
+            px: `12px`,
+            py: `2px`,
+            WebkitTapHighlightColor: `transparent`,
+            "&:active": canCopySession
+              ? { background: `rgba(47, 103, 144, 0.18)` }
+              : {},
+          }}
+        >
+          {canCopySession
+            ? copyStatus === `copied`
+              ? `Copied`
+              : copyStatus === `error`
+                ? `Copy failed`
+                : `Copy whole session`
+            : `Preparing session…`}
+        </button>
         <div
           sx={{
             display: `flex`,
