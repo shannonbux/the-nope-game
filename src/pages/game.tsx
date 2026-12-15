@@ -15,6 +15,7 @@ import {
   readSimilarSituationsCache,
   writeSimilarSituationsCache,
 } from "../game/similar-situations"
+import { colors, desktopMedia, spacing, typography } from "../game/ui-tokens"
 
 type Answer = AskAnswer
 type AnswerChoice = Exclude<Answer, null>
@@ -24,17 +25,6 @@ type ScreenName = "explore" | "request" | "question" | "result"
 interface Question {
   prompt: string
   note?: string
-}
-
-const colors = {
-  text: `#333333`,
-  blue: `#2C5985`,
-  bluePale: `rgba(47, 103, 144, 0.1)`,
-  purple: `#392880`,
-  purplePale: `#F1EDFF`,
-  magenta: `#5C1873`,
-  magentaPale: `#FAEBFF`,
-  gray: `#DCDCDC`,
 }
 
 const answerQuestions = [
@@ -124,9 +114,7 @@ const textInputSx = {
 
 const noteTextSx = {
   color: colors.text,
-  fontFamily: `"Open Sans", sans-serif`,
-  fontSize: `12px`,
-  lineHeight: `16px`,
+  ...typography.note,
   m: 0,
 } as const
 
@@ -242,7 +230,9 @@ function RecommendationContent({ recommendation }: { recommendation: string }) {
   const blocks = recommendation.split(/\n\s*\n/).filter(Boolean)
 
   return (
-    <div sx={{ display: `flex`, flexDirection: `column`, gap: `16px` }}>
+    <div
+      sx={{ display: `flex`, flexDirection: `column`, gap: spacing.content }}
+    >
       {blocks.map((block, index) => {
         const lines = block.split(`\n`)
         const firstLine = lines[0].trim()
@@ -264,11 +254,10 @@ function RecommendationContent({ recommendation }: { recommendation: string }) {
               <h3
                 sx={{
                   color: colors.text,
-                  fontSize: `16px`,
+                  ...typography.control,
                   fontWeight: 700,
-                  lineHeight: `21.28px`,
                   m: 0,
-                  mb: `4px`,
+                  mb: spacing.tight,
                 }}
               >
                 {title}
@@ -277,8 +266,7 @@ function RecommendationContent({ recommendation }: { recommendation: string }) {
             {content && (
               <p
                 sx={{
-                  fontSize: `16px`,
-                  lineHeight: `21.28px`,
+                  ...typography.body,
                   m: 0,
                   whiteSpace: `pre-line`,
                 }}
@@ -302,7 +290,20 @@ function PersonalizedRecommendation({
   state: RecommendationState
   setState: React.Dispatch<React.SetStateAction<RecommendationState>>
 }) {
+  const isMounted = React.useRef(false)
+  const isRequestInFlight = React.useRef(false)
+
+  React.useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
+
   const requestRecommendation = React.useCallback(async () => {
+    if (isRequestInFlight.current) return
+
+    isRequestInFlight.current = true
     setState({ status: `loading`, text: `` })
 
     try {
@@ -318,9 +319,12 @@ function PersonalizedRecommendation({
       if (!response.ok || typeof data.recommendation !== `string`)
         throw new Error(`Personalized recommendation request failed.`)
 
-      setState({ status: `ready`, text: data.recommendation })
+      if (isMounted.current)
+        setState({ status: `ready`, text: data.recommendation })
     } catch {
-      setState({ status: `error`, text: `` })
+      if (isMounted.current) setState({ status: `error`, text: `` })
+    } finally {
+      isRequestInFlight.current = false
     }
   }, [prompt, setState])
 
@@ -334,7 +338,7 @@ function PersonalizedRecommendation({
       sx={{
         display: `flex`,
         flexDirection: `column`,
-        gap: `12px`,
+        gap: spacing.control,
         width: `100%`,
       }}
     >
@@ -343,13 +347,11 @@ function PersonalizedRecommendation({
           sx={{
             alignItems: `center`,
             display: `flex`,
-            gap: `8px`,
+            gap: spacing.inline,
           }}
         >
           <Spinner name="ball-grid-beat" color={colors.purple} fadeIn="none" />
-          <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
-            Thinking this through…
-          </p>
+          <p sx={{ ...typography.body, m: 0 }}>Thinking this through…</p>
         </div>
       )}
       {state.status === `ready` && (
@@ -357,7 +359,7 @@ function PersonalizedRecommendation({
       )}
       {state.status === `error` && (
         <>
-          <p sx={{ fontSize: `16px`, lineHeight: `21.28px`, m: 0 }}>
+          <p sx={{ ...typography.body, m: 0 }}>
             We couldn’t create your personalized recommendation right now.
           </p>
           <button
@@ -524,19 +526,26 @@ function Screen({ children }: { children: React.ReactNode }) {
     <main
       sx={{
         alignItems: `flex-start`,
-        background: `#FFFFFF`,
+        background: colors.white,
         boxSizing: `border-box`,
         color: colors.text,
         display: `flex`,
         flexDirection: `column`,
-        fontSize: `16px`,
-        gap: `24px`,
-        minHeight: `852px`,
+        ...typography.body,
+        gap: spacing.section,
+        margin: `0 auto`,
+        minHeight: `100vh`,
         position: `relative`,
-        px: `16px`,
-        py: `16px`,
+        px: spacing.content,
+        py: spacing.section,
         width: `393px`,
         maxWidth: `100%`,
+        [desktopMedia]: {
+          gap: spacing.page,
+          px: spacing.page,
+          py: spacing.desktopPage,
+          width: `680px`,
+        },
       }}
     >
       {children}
@@ -549,9 +558,8 @@ function Heading({ children }: { children: React.ReactNode }) {
     <h1
       sx={{
         color: `#000000`,
-        fontSize: `21px`,
+        ...typography.sectionHeading,
         fontWeight: 700,
-        lineHeight: `27.93px`,
         m: 0,
       }}
     >
@@ -629,7 +637,7 @@ function TextInput({
       <span
         sx={{
           color: colors.text,
-          fontFamily: `"Open Sans", sans-serif`,
+          fontFamily: typography.note.fontFamily,
           fontSize: `10px`,
           lineHeight: `14.5px`,
         }}
@@ -1119,7 +1127,7 @@ function ResultScreen({
         sx={{
           display: `flex`,
           flexDirection: `column`,
-          gap: `24px`,
+          gap: spacing.section,
           mt: `auto`,
           width: `100%`,
         }}
@@ -1173,6 +1181,10 @@ function ResultScreen({
             display: `flex`,
             justifyContent: `space-between`,
             width: `100%`,
+            [desktopMedia]: {
+              gap: spacing.control,
+              "& > :first-child": { marginRight: `auto` },
+            },
           }}
         >
           <ActionButton direction="back" onClick={onBack}>

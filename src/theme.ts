@@ -13,6 +13,11 @@ const theme = {
   },
   styles: {
     ...tailwind.styles,
+    root: {
+      ...tailwind.styles.root,
+      backgroundColor: `#F7F5FC`,
+      minHeight: `100vh`,
+    },
     h5: { ...tailwind.styles.h5, fontWeight: 700 },
   },
 }
