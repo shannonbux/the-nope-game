@@ -813,6 +813,23 @@ function RequestSummary({
   const requestSummary =
     request ||
     `My coworker wants me to water her plants while she’s out of town.`
+  const requestTextRef = React.useRef<HTMLSpanElement>(null)
+  const [isExpanded, setIsExpanded] = React.useState(false)
+  const [isOverflowing, setIsOverflowing] = React.useState(false)
+
+  React.useLayoutEffect(() => {
+    const requestText = requestTextRef.current
+    if (!requestText || isExpanded) return
+
+    const measureOverflow = () =>
+      setIsOverflowing(requestText.scrollWidth > requestText.clientWidth)
+
+    measureOverflow()
+    const observer = new ResizeObserver(measureOverflow)
+    observer.observe(requestText)
+    return () => observer.disconnect()
+  }, [isExpanded, requestSummary])
+
   const editButton = (
     <button
       type="button"
@@ -850,19 +867,75 @@ function RequestSummary({
     )
 
   return (
-    <p
+    <section
       sx={{
-        color: colors.text,
-        fontFamily: `"Open Sans", sans-serif`,
-        fontSize: `12px`,
-        lineHeight: `16px`,
-        m: 0,
+        background: `#F5F5F5`,
+        borderLeft: `2px solid #828282`,
+        borderRadius: `2px 0 0 2px`,
+        boxSizing: `border-box`,
+        display: `flex`,
+        flexDirection: `column`,
+        gap: spacing.tight,
+        p: spacing.control,
         width: `100%`,
       }}
     >
-      <strong>Request: </strong>
-      {requestSummary} {editButton}
-    </p>
+      <p
+        sx={{
+          ...typography.note,
+          color: `#666666`,
+          fontWeight: 700,
+          letterSpacing: `0.04em`,
+          m: 0,
+          textTransform: `uppercase`,
+        }}
+      >
+        Request
+      </p>
+      {isExpanded ? (
+        <p sx={{ ...typography.body, m: 0 }}>
+          {requestSummary} {editButton}
+        </p>
+      ) : (
+        <div
+          sx={{ alignItems: `baseline`, display: `flex`, gap: spacing.inline }}
+        >
+          <span
+            ref={requestTextRef}
+            sx={{
+              ...typography.body,
+              flex: `1 1 auto`,
+              minWidth: 0,
+              overflow: `hidden`,
+              textOverflow: `ellipsis`,
+              whiteSpace: `nowrap`,
+            }}
+          >
+            {requestSummary}
+          </span>
+          {isOverflowing ? (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(true)}
+              sx={{
+                background: `none`,
+                border: 0,
+                color: colors.blue,
+                cursor: `pointer`,
+                flex: `0 0 auto`,
+                font: `inherit`,
+                p: 0,
+                textDecoration: `underline`,
+              }}
+            >
+              More
+            </button>
+          ) : (
+            editButton
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -1117,11 +1190,32 @@ function ResultScreen({
         }}
       >
         <Heading>Personalized Tips</Heading>
-        <PersonalizedRecommendation
-          prompt={personalizedPrompt}
-          state={personalizedRecommendation}
-          setState={setPersonalizedRecommendation}
-        />
+        <div
+          sx={{
+            display: `flex`,
+            flexDirection: `column`,
+            gap: spacing.content,
+            width: `100%`,
+          }}
+        >
+          <PersonalizedRecommendation
+            prompt={personalizedPrompt}
+            state={personalizedRecommendation}
+            setState={setPersonalizedRecommendation}
+          />
+          <Link
+            to="/similar-situations"
+            onClick={() => onViewSimilarSituations(personalizedPrompt)}
+            sx={{
+              alignSelf: `flex-start`,
+              color: colors.blue,
+              fontSize: `16px`,
+              lineHeight: `21.28px`,
+            }}
+          >
+            See similar situations
+          </Link>
+        </div>
       </section>
       <div
         sx={{
@@ -1132,17 +1226,6 @@ function ResultScreen({
           width: `100%`,
         }}
       >
-        <Link
-          to="/similar-situations"
-          onClick={() => onViewSimilarSituations(personalizedPrompt)}
-          sx={{
-            color: colors.blue,
-            fontSize: `16px`,
-            lineHeight: `21.28px`,
-          }}
-        >
-          See similar situations
-        </Link>
         <button
           type="button"
           disabled={!canCopySession}
